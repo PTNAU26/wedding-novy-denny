@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Wedding Planner — Novy &amp; Denny</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            zeta: {
+              bg: '#151210',
+              sidebar: '#1b1714',
+              card: '#1e1916',
+              elevated: '#26201c',
+              border: 'rgba(255, 255, 255, 0.08)',
+              plum: '#4a2540',
+              plumSoft: 'rgba(139, 71, 118, 0.22)',
+              pink: '#d88bb8',
+              pinkHover: '#e6a3ca',
+              muted: '#9b918c',
+              text: '#f2ece9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #151210;
+      color: #f2ece9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #151210; }
+    ::-webkit-scrollbar-thumb { background: #332b27; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4a3f39; }
+
+    .zeta-dashed-box { border: 1px dashed rgba(255, 255, 255, 0.14); }
+    .zeta-card {
+      background-color: #1e1916;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+    .zeta-card-hover:hover { border-color: rgba(216, 139, 184, 0.28); transform: translateY(-1px); }
+    .zeta-dock-shadow { box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.09); }
+    .nav-item-active {
+      background: linear-gradient(90deg, rgba(114, 52, 95, 0.48) 0%, rgba(74, 37, 64, 0.28) 100%);
+      color: #f6e7f0;
+      box-shadow: inset 0 0 0 1px rgba(216, 139, 184, 0.22);
+    }
+    .subtab-active { background-color: #4a2540; color: #f6e7f0; }
+
+    @keyframes pageEnter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .page-animate { animation: pageEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes modalEnter { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .modal-animate { animation: modalEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes toastEnter { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .toast-animate { animation: toastEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes catBlink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+    @keyframes catWag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(14deg); } }
+    @keyframes catFloat { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+    @keyframes heartPop { 0%, 100% { transform: translateY(0) scale(0.9); opacity: 0.7; } 50% { transform: translateY(-6px) scale(1.12); opacity: 1; } }
+    .cat-eye { transform-box: fill-box; transform-origin: center; animation: catBlink 3.6s infinite; }
+    .cat-tail { transform-box: fill-box; transform-origin: left bottom; animation: catWag 1.8s ease-in-out infinite; }
+    .cat-body { animation: catFloat 2.8s ease-in-out infinite; }
+    .cat-heart { animation: heartPop 2s ease-in-out infinite; }
+
+    @media print {
+      body { background: #ffffff !important; color: #111111 !important; height: auto !important; overflow: visible !important; }
+      #sidebar, #bottom-dock, #mobile-header, .no-print { display: none !important; }
+      #main-scroll { padding: 0 !important; overflow: visible !important; }
+      .zeta-card, .zeta-dashed-box { background: #ffffff !important; border-color: #cccccc !important; color: #111111 !important; }
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-full overflow-hidden flex bg-zeta-bg text-zeta-text selection:bg-zeta-plum selection:text-white tabular-nums">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-30 hidden lg:hidden transition-opacity duration-200" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- Left Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-zeta-sidebar border-r border-zeta-border flex flex-col justify-between transition-all duration-300 ease-out -translate-x-full lg:translate-x-0">
+    <div class="flex flex-col min-h-0 flex-1">
+      <div class="px-4 pt-4 pb-3 flex items-center justify-between">
+        <button onclick="navigateTo('dashboard')" class="flex items-center gap-2 text-left transition-opacity hover:opacity-85 sidebar-label">
+          <span class="text-xs font-semibold uppercase tracking-[0.12em] text-zeta-muted">Wedding Planner</span>
+        </button>
+        <div class="flex items-center gap-1">
+          <button onclick="toggleSidebarCollapse()" title="Ciutkan sidebar" class="hidden lg:flex w-7 h-7 rounded-md items-center justify-center text-zeta-muted hover:text-zeta-text hover:bg-white/5 transition-colors duration-200">
+            <i data-lucide="panel-left-close" class="w-4 h-4" id="collapse-icon"></i>
+          </button>
+          <button onclick="toggleMobileSidebar(false)" title="Tutup menu" class="lg:hidden w-7 h-7 rounded-md flex items-center justify-center text-zeta-muted hover:text-zeta-text hover:bg-white/5 transition-colors">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Couple Header -->
+      <div class="px-4 pb-3 border-b border-zeta-border sidebar-label">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="sidebar-couple-name" class="text-[14px] font-semibold tracking-tight text-zeta-text truncate">Novy <span class="text-zeta-pink">&amp;</span> Denny</h2>
+            <p id="sidebar-wedding-meta" class="text-[11px] text-zeta-muted mt-0.5 truncate">17 Jan 2027 · Balikpapan</p>
+          </div>
+          <span id="sidebar-countdown-badge" class="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-zeta-plumSoft text-zeta-pink border border-zeta-pink/20">H-42</span>
+        </div>
+        <div class="mt-2.5 flex items-center gap-1.5">
+          <button onclick="openSupabaseModal()" class="flex-1 flex items-center justify-between gap-1.5 text-[10.5px] px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-zeta-border transition-all duration-200 min-w-0">
+            <span class="flex items-center gap-1.5 truncate">
+              <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+              <span id="realtime-status-text" class="text-amber-300/90 truncate">Lokal · Sync</span>
+            </span>
+            <i data-lucide="cloud" class="w-3 h-3 text-zeta-muted shrink-0"></i>
+          </button>
+          <button onclick="openDualAccessModal()" title="Link Akses Denny &amp; Novy" class="px-2 py-1.5 rounded-lg bg-zeta-plumSoft hover:bg-zeta-plum/60 border border-zeta-pink/25 text-[10.5px] text-zeta-pink font-medium shrink-0 transition-colors">
+            2 Akses
+          </button>
+        </div>
+      </div>
+
+      <!-- Scrollable Nav List (12 items) -->
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-2.5 py-2.5 space-y-0.5 text-[13px]"></nav>
+    </div>
+
+    <!-- Bottom Sidebar Actions -->
+    <div class="p-2.5 border-t border-zeta-border space-y-1.5 bg-zeta-sidebar">
+
+      <div class="relative">
+        <button onclick="toggleUserSwitcher()" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-zeta-card hover:bg-zeta-elevated border border-zeta-border transition-all duration-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="active-user-avatar" class="w-7 h-7 rounded-full bg-zeta-plum text-zeta-pink font-semibold text-xs flex items-center justify-center shrink-0">D</div>
+            <div class="text-left min-w-0 sidebar-label">
+              <div id="active-user-name" class="text-[12.5px] font-medium text-zeta-text truncate">Denny Sukma</div>
+              <div id="active-user-role" class="text-[10px] text-zeta-muted truncate">Akses Mempelai Pria</div>
+            </div>
+          </div>
+          <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5 text-zeta-muted shrink-0 sidebar-label"></i>
+        </button>
+
+        <div id="user-switcher-menu" class="hidden absolute bottom-full left-0 right-0 mb-1.5 p-1.5 rounded-xl bg-zeta-elevated border border-zeta-border shadow-2xl z-50 modal-animate">
+          <div class="text-[10px] uppercase tracking-wider text-zeta-muted px-2 py-1">Pilih Akses Akun</div>
+          <button onclick="switchActiveUser('Denny Sukma', 'D', 'Akses Mempelai Pria')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-white/5 text-left transition-colors">
+            <span class="w-5 h-5 rounded-full bg-zeta-plum text-zeta-pink flex items-center justify-center text-[10px] font-semibold">D</span>
+            <span>Denny Sukma</span>
+          </button>
+          <button onclick="switchActiveUser('Novy M.', 'N', 'Akses Mempelai Wanita')" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs hover:bg-white/5 text-left transition-colors">
+            <span class="w-5 h-5 rounded-full bg-pink-900/60 text-pink-200 flex items-center justify-center text-[10px] font-semibold">N</span>
+            <span>Novy M.</span>
+          </button>
+          <div class="border-t border-zeta-border mt-1 pt-1">
+            <button onclick="openDualAccessModal()" class="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-zeta-pink hover:bg-white/5">Bagikan Link 2 Akses...</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col min-w-0 relative bg-zeta-bg h-[100dvh]">
+    <!-- Mobile Top Bar -->
+    <header id="mobile-header" class="lg:hidden flex items-center justify-between px-3.5 py-2.5 border-b border-zeta-border bg-zeta-sidebar/95 backdrop-blur shrink-0">
+      <button onclick="toggleMobileSidebar(true)" class="flex items-center gap-2 text-zeta-text min-w-0">
+        <i data-lucide="menu" class="w-5 h-5 shrink-0"></i>
+        <span class="font-semibold text-sm truncate">Novy <span class="text-zeta-pink">&amp;</span> Denny</span>
+      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openDualAccessModal()" class="text-[11px] px-2.5 py-1 rounded-full bg-zeta-plumSoft border border-zeta-pink/25 text-zeta-pink">2 Akses</button>
+        <button onclick="openSupabaseModal()" class="text-[11px] px-2.5 py-1 rounded-full bg-white/5 border border-zeta-border text-emerald-400 flex items-center gap-1">
+          <span id="mobile-sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>Sync</span>
+        </button>
+        <span id="mobile-countdown-badge" class="text-[11px] px-2 py-1 rounded-full bg-white/5 text-zeta-text">H-42</span>
+      </div>
+    </header>
+
+    <!-- Scrollable Page Content -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-8 lg:px-14 pt-6 pb-28 sm:pb-32 scroll-smooth">
+      <div id="page-container" class="max-w-5xl mx-auto"></div>
+    </main>
+
+    <!-- Floating Bottom Dock -->
+    <div id="bottom-dock" style="padding-bottom: env(safe-area-inset-bottom);" class="pointer-events-none fixed bottom-3 sm:bottom-5 left-0 lg:left-64 right-0 flex justify-center px-2.5 sm:px-3 z-20 transition-all duration-300">
+      <div class="pointer-events-auto inline-flex items-center gap-0.5 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 sm:py-2 rounded-full bg-[#1d1815]/95 backdrop-blur-md zeta-dock-shadow max-w-[96vw] overflow-x-auto">
+        <button onclick="navigateTo('dashboard')" data-dock="dashboard" class="dock-btn flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-[13px] font-medium transition-all duration-200 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center bg-pink-500/15 text-zeta-pink"><i data-lucide="heart" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i></span>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="navigateTo('checklist')" data-dock="checklist" class="dock-btn flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-[13px] font-medium transition-all duration-200 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center bg-indigo-500/15 text-indigo-400"><i data-lucide="clipboard-check" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i></span>
+          <span>Checklist</span>
+        </button>
+        <button onclick="navigateTo('tamu')" data-dock="tamu" class="dock-btn flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-[13px] font-medium transition-all duration-200 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center bg-emerald-500/15 text-emerald-400"><i data-lucide="users" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i></span>
+          <span>Tamu</span>
+        </button>
+        <button onclick="navigateTo('undangan')" data-dock="undangan" class="dock-btn flex items-center gap-1 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-[11px] sm:text-[13px] font-medium transition-all duration-200 shrink-0">
+          <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center bg-teal-500/15 text-teal-400"><i data-lucide="mail" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i></span>
+          <span>Undangan</span>
+        </button>
+        <button onclick="openAddChecklistModal()" title="Tambah cepat" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] flex items-center justify-center shrink-0 transition-transform hover:scale-105">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable Modal -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div id="modal-box" class="w-full max-w-lg rounded-2xl bg-zeta-card border border-zeta-border shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col modal-animate">
+      <div class="px-5 py-4 border-b border-zeta-border flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="text-base font-semibold tracking-tight text-zeta-text">Edit Data</h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg flex items-center justify-center text-zeta-muted hover:text-zeta-text hover:bg-white/5 transition-colors"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden items-center gap-2.5 px-4 py-2.5 rounded-xl bg-zeta-elevated border border-zeta-pink/30 text-xs sm:text-sm text-zeta-text shadow-xl max-w-[90vw] toast-animate">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-zeta-pink shrink-0"></i>
+    <span id="toast-message" class="truncate">Tersimpan</span>
+  </div>
+
+<script>
+const STORAGE_KEY = 'zeta_wedding_novy_denny_v7_dash';
+const SUPABASE_CFG_KEY = 'zeta_supabase_cfg_v1';
+
+const SIDEBAR_ITEMS = [
+  { id: 'kabar', label: 'Kabar terbaru', icon: 'bell' },
+  { id: 'data-pengantin', label: 'Data pengantin', icon: 'book-user' },
+  { id: 'kalender', label: 'Kalender', icon: 'calendar' },
+  { id: 'budget', label: 'Budget', icon: 'wallet' },
+  { id: 'tabungan', label: 'Tabungan', icon: 'sparkles' },
+  { id: 'seserahan', label: 'Seserahan', icon: 'gift' },
+  { id: 'survey', label: 'Survey Vendor', icon: 'telescope' },
+  { id: 'vendor', label: 'Vendor', icon: 'store' },
+  { id: 'hari-h', label: 'Hari-H', icon: 'calendar-clock' },
+  { id: 'musik', label: 'Musik', icon: 'music' },
+  { id: 'dokumen', label: 'Dokumen', icon: 'folder' },
+  { id: 'moodboard', label: 'Moodboard', icon: 'image' },
+];
+
+const CHECKLIST_CATEGORIES = [
+  'Administrasi & perencanaan', 'Pendaftaran nikah & bimbingan', 'Tempat', 'Dekorasi',
+  'Mahar & seserahan', 'Makeup & busana', 'Dokumentasi', 'Makanan & katering',
+  'Undangan & souvenir', 'Pengisi acara & hiburan', 'Panitia & petugas', 'Logistik',
+  'Hari-H', 'Persiapan lainnya',
+];
+
+const MOODBOARD_PAGES = ['Dekorasi', 'Busana pengantin', 'Riasan', 'Bunga', 'Undangan', 'Souvenir', 'Foto'];
+const MOODBOARD_THEMES = [
+  { id: 'olive', label: 'Olive Klasik', bg: '#323a12', accent: '#c9d68a' },
+  { id: 'plum', label: 'Plum Romantis', bg: '#381e30', accent: '#e59ac7' },
+  { id: 'espresso', label: 'Warm Espresso', bg: '#2b211b', accent: '#e2c4a8' },
+  { id: 'sage', label: 'Sage Botanical', bg: '#1e2e24', accent: '#93d1ad' },
+];
+
+const DEFAULT_CHECKLIST_TEMPLATE = [
+  // 1. Administrasi & perencanaan (15)
+  { id: 't1', judul: 'Tentukan budget nikah', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: true, done: false },
+  { id: 't2', judul: 'Kunci tanggal bareng kedua keluarga', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: true, done: false },
+  { id: 't3', judul: 'Susun daftar tamu awal', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: true, done: false },
+  { id: 't4', judul: 'Riset vendor utama', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: true, done: false },
+  { id: 't5', judul: 'Finalkan daftar tamu', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: true, done: false },
+  { id: 't6', judul: 'Buka pos tabungan nikah', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: false, done: false },
+  { id: 't7', judul: 'Tentukan batas jumlah tamu', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: false, done: false },
+  { id: 't8', judul: 'Cek masa berlaku KTP, KK, dan paspor', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: false, done: false },
+  { id: 't9', judul: 'Konfirmasi semua vendor tertulis', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-13', mendesak: false, done: false },
+  { id: 't10', judul: 'Kunci jadwal semua vendor', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-17', mendesak: true, done: false },
+  { id: 't11', judul: 'Kejar RSVP yang belum menjawab', bagian: 'Administrasi & perencanaan', tanggal: '2026-12-17', mendesak: false, done: false },
+  { id: 't12', judul: 'Konfirmasi terakhir ke semua vendor', bagian: 'Administrasi & perencanaan', tanggal: '2027-01-10', mendesak: true, done: false },
+  { id: 't13', judul: 'Siapkan amplop untuk vendor dan petugas', bagian: 'Administrasi & perencanaan', tanggal: '2027-01-10', mendesak: false, done: false },
+  { id: 't14', judul: 'Update status perkawinan di KTP dan KK', bagian: 'Administrasi & perencanaan', tanggal: '2027-01-31', mendesak: true, done: false },
+  { id: 't15', judul: 'Lunasi sisa pembayaran vendor', bagian: 'Administrasi & perencanaan', tanggal: '2027-01-31', mendesak: true, done: false },
+
+  // 2. Pendaftaran nikah & bimbingan (23)
+  { id: 't16', judul: 'Cek domisili & lokasi KUA tujuan akad', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-14', mendesak: true, done: false },
+  { id: 't17', judul: 'Minta surat pengantar RT/RW pihak wanita', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-15', mendesak: true, done: false },
+  { id: 't18', judul: 'Minta surat pengantar RT/RW pihak pria', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-15', mendesak: true, done: false },
+  { id: 't19', judul: 'Urus formulir N1, N2, N4 di kelurahan wanita', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-16', mendesak: true, done: false },
+  { id: 't20', judul: 'Urus formulir N1, N2, N4 di kelurahan pria', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-16', mendesak: true, done: false },
+  { id: 't21', judul: 'Urus surat rekomendasi numpang nikah (jika beda KUA)', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-18', mendesak: false, done: false },
+  { id: 't22', judul: 'Siapkan fotokopi KTP kedua mempelai', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-18', mendesak: false, done: false },
+  { id: 't23', judul: 'Siapkan fotokopi KK kedua mempelai', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-18', mendesak: false, done: false },
+  { id: 't24', judul: 'Siapkan fotokopi akta kelahiran kedua mempelai', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-18', mendesak: false, done: false },
+  { id: 't25', judul: 'Siapkan fotokopi ijazah terakhir', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-19', mendesak: false, done: false },
+  { id: 't26', judul: 'Siapkan fotokopi KTP orang tua & wali nikah', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-19', mendesak: false, done: false },
+  { id: 't27', judul: 'Siapkan fotokopi KTP 2 orang saksi nikah', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-19', mendesak: false, done: false },
+  { id: 't28', judul: 'Cetak pas foto latar biru 2x3 (6 lembar)', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't29', judul: 'Cetak pas foto latar biru 4x6 (4 lembar)', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't30', judul: 'Cek kesehatan & imunisasi TT di Puskesmas', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-21', mendesak: false, done: false },
+  { id: 't31', judul: 'Ambil surat keterangan sehat calon pengantin', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-21', mendesak: false, done: false },
+  { id: 't32', judul: 'Daftar nikah online lewat Simkah Kemenag', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-22', mendesak: true, done: false },
+  { id: 't33', judul: 'Serahkan berkas fisik ke KUA tujuan', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-23', mendesak: true, done: false },
+  { id: 't34', judul: 'Bayar PNBP akad di luar KUA (jika di venue)', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-24', mendesak: false, done: false },
+  { id: 't35', judul: 'Verifikasi data & pemeriksaan berkas (rafak) di KUA', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-28', mendesak: false, done: false },
+  { id: 't36', judul: 'Ikuti bimbingan perkawinan (Bimwin) calon pengantin', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2026-12-30', mendesak: false, done: false },
+  { id: 't37', judul: 'Konfirmasi jadwal & nama penghulu yang bertugas', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2027-01-08', mendesak: true, done: false },
+  { id: 't38', judul: 'Siapkan teks ijab kabul & doa penutup', bagian: 'Pendaftaran nikah & bimbingan', tanggal: '2027-01-12', mendesak: false, done: false },
+
+  // 3. Tempat (2)
+  { id: 't39', judul: 'Survey & booking venue Akad dan Resepsi', bagian: 'Tempat', tanggal: '2026-12-15', mendesak: true, done: false },
+  { id: 't40', judul: 'Cek kapasitas parkir, ruang rias, & loading vendor', bagian: 'Tempat', tanggal: '2026-12-22', mendesak: false, done: false },
+
+  // 4. Dekorasi (4)
+  { id: 't41', judul: 'Tentukan konsep & palet warna dekorasi', bagian: 'Dekorasi', tanggal: '2026-12-18', mendesak: false, done: false },
+  { id: 't42', judul: 'Pilih vendor dekorasi & bayar DP', bagian: 'Dekorasi', tanggal: '2026-12-22', mendesak: false, done: false },
+  { id: 't43', judul: 'Survey teknis venue bersama tim dekorasi', bagian: 'Dekorasi', tanggal: '2027-01-03', mendesak: false, done: false },
+  { id: 't44', judul: 'Finalisasi layout pelaminan, gate, & meja VIP', bagian: 'Dekorasi', tanggal: '2027-01-08', mendesak: false, done: false },
+
+  // 5. Mahar & seserahan (6)
+  { id: 't45', judul: 'Tentukan bentuk & nominal mahar pernikahan', bagian: 'Mahar & seserahan', tanggal: '2026-12-16', mendesak: false, done: false },
+  { id: 't46', judul: 'Beli & ukir nama pada cincin nikah', bagian: 'Mahar & seserahan', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't47', judul: 'Buat daftar isi seserahan sesuai kesepakatan', bagian: 'Mahar & seserahan', tanggal: '2026-12-22', mendesak: false, done: false },
+  { id: 't48', judul: 'Belanja perlengkapan & isi kotak seserahan', bagian: 'Mahar & seserahan', tanggal: '2026-12-29', mendesak: false, done: false },
+  { id: 't49', judul: 'Pesan jasa hias kotak seserahan & frame mahar', bagian: 'Mahar & seserahan', tanggal: '2027-01-05', mendesak: false, done: false },
+  { id: 't50', judul: 'Ambil kotak seserahan & cek kelengkapannya', bagian: 'Mahar & seserahan', tanggal: '2027-01-14', mendesak: false, done: false },
+
+  // 6. Makeup & busana (16)
+  { id: 't51', judul: 'Tentukan konsep busana & MUA akad dan resepsi', bagian: 'Makeup & busana', tanggal: '2026-12-16', mendesak: false, done: false },
+  { id: 't52', judul: 'Booking MUA & tim hairdo/hijabdo', bagian: 'Makeup & busana', tanggal: '2026-12-18', mendesak: true, done: false },
+  { id: 't53', judul: 'Test makeup pengantin wanita', bagian: 'Makeup & busana', tanggal: '2026-12-24', mendesak: false, done: false },
+  { id: 't54', judul: 'Pilih & ukur kebaya/gaun akad', bagian: 'Makeup & busana', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't55', judul: 'Pilih & ukur busana resepsi wanita', bagian: 'Makeup & busana', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't56', judul: 'Pilih & ukur beskap/jas akad pria', bagian: 'Makeup & busana', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't57', judul: 'Pilih & ukur jas resepsi pria', bagian: 'Makeup & busana', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't58', judul: 'Siapkan sepatu & aksesori pengantin wanita', bagian: 'Makeup & busana', tanggal: '2026-12-28', mendesak: false, done: false },
+  { id: 't59', judul: 'Siapkan sepatu, dasi/peci, & manset pengantin pria', bagian: 'Makeup & busana', tanggal: '2026-12-28', mendesak: false, done: false },
+  { id: 't60', judul: 'Tentukan seragam & kain orang tua kedua pihak', bagian: 'Makeup & busana', tanggal: '2026-12-22', mendesak: false, done: false },
+  { id: 't61', judul: 'Tentukan seragam saudara kandung / bridesmaid', bagian: 'Makeup & busana', tanggal: '2026-12-24', mendesak: false, done: false },
+  { id: 't62', judul: 'Booking MUA untuk ibu & keluarga inti', bagian: 'Makeup & busana', tanggal: '2026-12-26', mendesak: false, done: false },
+  { id: 't63', judul: 'Fitting pertama busana pengantin', bagian: 'Makeup & busana', tanggal: '2026-12-30', mendesak: false, done: false },
+  { id: 't64', judul: 'Fitting akhir busana pengantin & orang tua', bagian: 'Makeup & busana', tanggal: '2027-01-10', mendesak: true, done: false },
+  { id: 't65', judul: 'Ambil/antar busana ke suite atau lokasi rias', bagian: 'Makeup & busana', tanggal: '2027-01-15', mendesak: false, done: false },
+  { id: 't66', judul: 'Perawatan kulit & relaksasi H-3 sebelum acara', bagian: 'Makeup & busana', tanggal: '2027-01-14', mendesak: false, done: false },
+
+  // 7. Dokumentasi (4)
+  { id: 't67', judul: 'Pilih vendor foto & video dokumentasi', bagian: 'Dokumentasi', tanggal: '2026-12-18', mendesak: false, done: false },
+  { id: 't68', judul: 'Foto prewedding (jika diperlukan)', bagian: 'Dokumentasi', tanggal: '2026-12-26', mendesak: false, done: false },
+  { id: 't69', judul: 'Susun daftar foto wajib keluarga & VIP (shotlist)', bagian: 'Dokumentasi', tanggal: '2027-01-08', mendesak: false, done: false },
+  { id: 't70', judul: 'Briefing konsep edit & jadwal kedatangan tim foto', bagian: 'Dokumentasi', tanggal: '2027-01-11', mendesak: false, done: false },
+
+  // 8. Makanan & katering (3)
+  { id: 't71', judul: 'Lakukan food tasting menu utama & stall', bagian: 'Makanan & katering', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't72', judul: 'Finalisasi jumlah porsi, menu VIP, & makanan kru', bagian: 'Makanan & katering', tanggal: '2027-01-06', mendesak: true, done: false },
+  { id: 't73', judul: 'Siapkan konsumsi sarapan keluarga pagi hari-H', bagian: 'Makanan & katering', tanggal: '2027-01-14', mendesak: false, done: false },
+
+  // 9. Undangan & souvenir (6)
+  { id: 't74', judul: 'Finalisasi desain undangan cetak & digital', bagian: 'Undangan & souvenir', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't75', judul: 'Cetak undangan fisik & label nama tamu', bagian: 'Undangan & souvenir', tanggal: '2026-12-26', mendesak: false, done: false },
+  { id: 't76', judul: 'Pilih & pesan souvenir pernikahan sesuai jumlah tamu', bagian: 'Undangan & souvenir', tanggal: '2026-12-24', mendesak: false, done: false },
+  { id: 't77', judul: 'Kirim undangan digital lewat WhatsApp', bagian: 'Undangan & souvenir', tanggal: '2027-01-02', mendesak: false, done: false },
+  { id: 't78', judul: 'Distribusikan undangan fisik ke keluarga & VIP', bagian: 'Undangan & souvenir', tanggal: '2027-01-04', mendesak: false, done: false },
+  { id: 't79', judul: 'Cek jumlah & packing akhir souvenir untuk venue', bagian: 'Undangan & souvenir', tanggal: '2027-01-14', mendesak: false, done: false },
+
+  // 10. Pengisi acara & hiburan (3)
+  { id: 't80', judul: 'Booking MC untuk Akad Nikah & Resepsi', bagian: 'Pengisi acara & hiburan', tanggal: '2026-12-20', mendesak: false, done: false },
+  { id: 't81', judul: 'Booking band akustik / hiburan & sound system', bagian: 'Pengisi acara & hiburan', tanggal: '2026-12-24', mendesak: false, done: false },
+  { id: 't82', judul: 'Kirim playlist lagu & cue acara ke MC serta band', bagian: 'Pengisi acara & hiburan', tanggal: '2027-01-09', mendesak: false, done: false },
+
+  // 11. Panitia & petugas (12)
+  { id: 't83', judul: 'Tunjuk ketua panitia / koordinator keluarga', bagian: 'Panitia & petugas', tanggal: '2026-12-22', mendesak: false, done: false },
+  { id: 't84', judul: 'Tunjuk qari/pembaca ayat suci & saritilawah', bagian: 'Panitia & petugas', tanggal: '2026-12-26', mendesak: false, done: false },
+  { id: 't85', judul: 'Konfirmasi wali nikah & 2 saksi akad nikah', bagian: 'Panitia & petugas', tanggal: '2026-12-26', mendesak: true, done: false },
+  { id: 't86', judul: 'Tunjuk perwakilan sambutan pihak pria & wanita', bagian: 'Panitia & petugas', tanggal: '2026-12-28', mendesak: false, done: false },
+  { id: 't87', judul: 'Tunjuk pembaca doa acara resepsi', bagian: 'Panitia & petugas', tanggal: '2026-12-28', mendesak: false, done: false },
+  { id: 't88', judul: 'Tunjuk petugas pembawa baki seserahan & mahar', bagian: 'Panitia & petugas', tanggal: '2026-12-30', mendesak: false, done: false },
+  { id: 't89', judul: 'Tunjuk petugas penerima tamu & meja buku tamu', bagian: 'Panitia & petugas', tanggal: '2027-01-03', mendesak: false, done: false },
+  { id: 't90', judul: 'Tunjuk penanggung jawab kotak angpao & kado', bagian: 'Panitia & petugas', tanggal: '2027-01-03', mendesak: false, done: false },
+  { id: 't91', judul: 'Tunjuk koordinator tamu VIP & keluarga inti', bagian: 'Panitia & petugas', tanggal: '2027-01-05', mendesak: false, done: false },
+  { id: 't92', judul: 'Tunjuk koordinator konsumsi & katering', bagian: 'Panitia & petugas', tanggal: '2027-01-05', mendesak: false, done: false },
+  { id: 't93', judul: 'Tunjuk koordinator dokumentasi & list foto', bagian: 'Panitia & petugas', tanggal: '2027-01-06', mendesak: false, done: false },
+  { id: 't94', judul: 'Bagikan buku panduan / rundown ke seluruh panitia', bagian: 'Panitia & petugas', tanggal: '2027-01-12', mendesak: false, done: false },
+
+  // 12. Logistik (4)
+  { id: 't95', judul: 'Siapkan buku tamu, pulpen, & QR check-in', bagian: 'Logistik', tanggal: '2027-01-10', mendesak: false, done: false },
+  { id: 't96', judul: 'Siapkan kotak angpao, gembok, & tas kado', bagian: 'Logistik', tanggal: '2027-01-10', mendesak: false, done: false },
+  { id: 't97', judul: 'Siapkan HT komunikasi panitia & WO', bagian: 'Logistik', tanggal: '2027-01-12', mendesak: false, done: false },
+  { id: 't98', judul: 'Siapkan perlengkapan darurat (peniti, tisu, obat)', bagian: 'Logistik', tanggal: '2027-01-14', mendesak: false, done: false },
+
+  // 13. Hari-H (8)
+  { id: 't99', judul: 'Loading dekorasi, sound, & properti ke venue', bagian: 'Hari-H', tanggal: '2027-01-16', mendesak: false, done: false },
+  { id: 't100', judul: 'Briefing akhir WO, vendor, & keluarga inti', bagian: 'Hari-H', tanggal: '2027-01-16', mendesak: true, done: false },
+  { id: 't101', judul: 'Persiapan rias pengantin & keluarga subuh hari', bagian: 'Hari-H', tanggal: '2027-01-17', mendesak: false, done: false },
+  { id: 't102', judul: 'Cek meja akad, mahar, cincin, & berkas KUA', bagian: 'Hari-H', tanggal: '2027-01-17', mendesak: true, done: false },
+  { id: 't103', judul: 'Pelaksanaan prosesi Akad Nikah & sungkeman', bagian: 'Hari-H', tanggal: '2027-01-17', mendesak: false, done: false },
+  { id: 't104', judul: 'Sesi foto keluarga inti & sahabat di pelaminan', bagian: 'Hari-H', tanggal: '2027-01-17', mendesak: false, done: false },
+  { id: 't105', judul: 'Pelaksanaan Resepsi & ramah tamah tamu', bagian: 'Hari-H', tanggal: '2027-01-17', mendesak: false, done: false },
+  { id: 't106', judul: 'Serah terima kotak angpao, kado, & sisa catering', bagian: 'Hari-H', tanggal: '2027-01-17', mendesak: false, done: false },
+
+  // 14. Persiapan lainnya (5)
+  { id: 't107', judul: 'Ajukan cuti nikah ke kantor masing-masing', bagian: 'Persiapan lainnya', tanggal: '2026-12-28', mendesak: false, done: false },
+  { id: 't108', judul: 'Pesan kamar hotel pengantin & keluarga luar kota', bagian: 'Persiapan lainnya', tanggal: '2026-12-30', mendesak: false, done: false },
+  { id: 't109', judul: 'Susun rencana & booking tiket bulan madu', bagian: 'Persiapan lainnya', tanggal: '2027-01-05', mendesak: false, done: false },
+  { id: 't110', judul: 'Atur transportasi penjemputan keluarga inti', bagian: 'Persiapan lainnya', tanggal: '2027-01-10', mendesak: false, done: false },
+  { id: 't111', judul: 'Siapkan koper menginap & perlengkapan pribadi', bagian: 'Persiapan lainnya', tanggal: '2027-01-15', mendesak: false, done: false },
+];
+
+const INVITATION_TEMPLATES = [
+  { id: 'Biasa', accent: '#d88bb8', bg: 'from-[#281b23] to-[#171311]', desc: 'Minimalis hangat dan bersih' },
+  { id: 'Reels', accent: '#f472b6', bg: 'from-[#2d1827] to-[#121014]', desc: 'Vertikal modern ala video story' },
+  { id: 'Mario', accent: '#fbbf24', bg: 'from-[#2b2214] to-[#161310]', desc: 'Playful retro dengan aksen emas' },
+  { id: 'Javanese', accent: '#d4a373', bg: 'from-[#261d15] to-[#14110e]', desc: 'Adat Jawa elegan bernuansa sogan' },
+  { id: 'Sela', accent: '#6ee7b7', bg: 'from-[#172620] to-[#121513]', desc: 'Botanical garden lembut dan segar' },
+  { id: 'Titip', accent: '#93c5fd', bg: 'from-[#182230] to-[#121418]', desc: 'Ringkas dan fokus ke RSVP' },
+  { id: 'Cocok', accent: '#c084fc', bg: 'from-[#241a30] to-[#141218]', desc: 'Modern dengan kartu interaktif' },
+];
+
+const DEFAULT_STATE = {
+  currentPage: 'dashboard',
+  briefSubTab: 'pengantin',
+  budgetSubTab: 'Pengeluaran',
+  budgetLimit: 0,
+  moodboardPage: 'Riasan',
+  moodboardTheme: 'olive',
+  moodboardLayout: 'Polaroid',
+  activeUser: { name: 'Denny Sukma', initial: 'D', role: 'Akses Mempelai Pria' },
+  sidebarCollapsed: false,
+  selectedInviteTemplate: 'Biasa',
+  calendarMonth: '2026-12',
+  checklistView: 'bagian',
+  checklistFilterStatus: 'Belum',
+  checklistUrgentOnly: false,
+  checklistSearch: '',
+  expandedCategories: { 'Administrasi & perencanaan': true },
+  weddingInfo: {
+    brideNick: 'Novy',
+    groomNick: 'Denny',
+    date: '2027-01-17',
+    city: 'Balikpapan',
+    venue: '',
+    agama: 'Islam',
+    adat: 'Nasional / Modern',
+    acaraType: 'Acara tertutup',
+  },
+  pengantin: {
+    wanita: { filled: false, namaLengkap: '', anakKe: '', ayah: '', ibu: '', telepon: '', instagram: '' },
+    pria: { filled: false, namaLengkap: '', anakKe: '', ayah: '', ibu: '', telepon: '', instagram: '' },
+  },
+  acara: [],
+  panitia: [],
+  daftarBrief: [],
+  checklist: JSON.parse(JSON.stringify(DEFAULT_CHECKLIST_TEMPLATE)),
+  kalender: [],
+  budget: [], // Empty for manual input
+  budgetPayments: [], // Payment history logs
+  tabungan: { target: 0, logs: [] },
+  seserahan: [],
+  surveyVendor: [],
+  vendors: [],
+  hariH: [], // Empty for manual or auto-creations
+  musik: [],
+  dokumen: [],
+  moodboardItems: [], // { id, page, title, note, imgDataUrl, createdBy }
+  tamu: [],
+  undanganTemplate: 'Assalamualaikum Wr. Wb.\n\nDengan memohon rahmat dan ridho Allah SWT, kami mengundang Bapak/Ibu/Saudara/i *{nama_tamu}* untuk menghadiri acara pernikahan kami:\n\n*Novy & Denny*\nMinggu, 17 Januari 2027\nBalikpapan\n\nTerima kasih.',
+  feed: [],
+};
+
+let state = loadState();
+let budgetChartInstance = null;
+let supabaseClient = null;
+let supabaseChannel = null;
+let supabaseConnected = false;
+
+// BroadcastChannel for instant multi-tab sync between Denny & Novy windows
+let bc = null;
+try {
+  bc = new BroadcastChannel('zeta_novy_denny_sync');
+  bc.onmessage = (ev) => {
+    if (ev.data && ev.data.type === 'STATE_SYNC' && ev.data.payload) {
+      const currentActor = state.activeUser;
+      state = { ...DEFAULT_STATE, ...ev.data.payload, activeUser: currentActor };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      renderAll();
+      showToast(`Pembaruan realtime dari ${ev.data.from || 'pasangan'}`);
+    }
+  };
+} catch (e) {}
+
+function applyUrlAccessParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const akses = (params.get('akses') || '').toLowerCase();
+    const room = params.get('room');
+    if (akses === 'novy') {
+      state.activeUser = { name: 'Novy M.', initial: 'N', role: 'Akses Mempelai Wanita' };
+    } else if (akses === 'denny') {
+      state.activeUser = { name: 'Denny Sukma', initial: 'D', role: 'Akses Mempelai Pria' };
+    }
+    if (room) {
+      const cfg = getSupabaseConfig();
+      cfg.roomId = room;
+      localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(cfg));
+    }
+  } catch (e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function getSupabaseConfig() {
+  try {
+    const raw = localStorage.getItem(SUPABASE_CFG_KEY);
+    return raw ? JSON.parse(raw) : { url: '', key: '', roomId: 'novy-denny-2027' };
+  } catch (e) { return { url: '', key: '', roomId: 'novy-denny-2027' }; }
+}
+
+async function initSupabaseSync() {
+  const cfg = getSupabaseConfig();
+  if (!cfg.url || !cfg.key || !window.supabase) { supabaseConnected = false; updateSyncStatusUI(); return; }
+  try {
+    if (supabaseChannel && supabaseClient) await supabaseClient.removeChannel(supabaseChannel);
+    supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+    const roomId = cfg.roomId || 'novy-denny-2027';
+
+    const { data, error } = await supabaseClient.from('wedding_state').select('payload').eq('id', roomId).maybeSingle();
+    if (!error && data && data.payload) {
+      const keepUser = state.activeUser;
+      state = { ...DEFAULT_STATE, ...data.payload, activeUser: keepUser };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      renderAll();
+    } else if (!error && !data) {
+      await supabaseClient.from('wedding_state').upsert({ id: roomId, payload: state, updated_at: new Date().toISOString() });
+    }
+
+    supabaseChannel = supabaseClient
+      .channel('wedding-room-' + roomId)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wedding_state', filter: `id=eq.${roomId}` }, (payload) => {
+        if (payload.new && payload.new.payload) {
+          const keepUser = state.activeUser;
+          state = { ...DEFAULT_STATE, ...payload.new.payload, activeUser: keepUser };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+          showToast('Sinkronisasi realtime dari pasangan');
+        }
+      })
+      .subscribe((status) => { supabaseConnected = (status === 'SUBSCRIBED'); updateSyncStatusUI(); });
+  } catch (err) { supabaseConnected = false; updateSyncStatusUI(); }
+}
+
+async function pushToSupabase() {
+  if (!supabaseClient || !supabaseConnected) return;
+  const cfg = getSupabaseConfig();
+  try { await supabaseClient.from('wedding_state').upsert({ id: cfg.roomId || 'novy-denny-2027', payload: state, updated_at: new Date().toISOString() }); } catch (e) {}
+}
+
+function updateSyncStatusUI() {
+  const txt = document.getElementById('realtime-status-text');
+  const dot = document.getElementById('sync-dot');
+  const mDot = document.getElementById('mobile-sync-dot');
+  if (supabaseConnected) {
+    if (txt) { txt.textContent = 'Supabase Realtime'; txt.className = 'text-emerald-400 truncate'; }
+    if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0';
+    if (mDot) mDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
+  } else {
+    if (txt) { txt.textContent = 'Lokal · Sync'; txt.className = 'text-amber-300/90 truncate'; }
+    if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+    if (mDot) mDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+  }
+}
+
+function saveState(logText) {
+  if (logText) {
+    const now = new Date();
+    const jam = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    state.feed.unshift({ id: 'fd_' + Date.now(), waktu: `Baru saja (${jam})`, aktor: state.activeUser.name, teks: logText });
+    if (state.feed.length > 40) state.feed.pop();
+  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  if (bc) { try { bc.postMessage({ type: 'STATE_SYNC', from: state.activeUser.name, payload: state }); } catch (e) {} }
+  updateRealtimeHeader();
+  pushToSupabase();
+}
+
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && e.newValue) {
+    try {
+      const keepUser = state.activeUser;
+      state = { ...DEFAULT_STATE, ...JSON.parse(e.newValue), activeUser: keepUser };
+      renderAll();
+      showToast('Data diperbarui secara realtime');
+    } catch (err) {}
+  }
+});
+
+function formatRupiah(num) { return 'Rp' + (Number(num) || 0).toLocaleString('id-ID'); }
+function getDaysRemaining() { return Math.ceil((new Date(state.weddingInfo.date + 'T08:00:00+08:00') - new Date()) / (1000 * 60 * 60 * 24)); }
+function formatDateIndo(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso + 'T00:00:00');
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function formatDateLongIndo(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso + 'T00:00:00');
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function formatShortDayMonth(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+}
+function escapeHtml(str) { return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function updateRealtimeHeader() {
+  const days = getDaysRemaining();
+  const badgeText = days > 0 ? `H-${days}` : days === 0 ? 'Hari-H!' : `H+${Math.abs(days)}`;
+  ['sidebar-countdown-badge', 'mobile-countdown-badge'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = badgeText; });
+  const coupleEl = document.getElementById('sidebar-couple-name');
+  if (coupleEl) coupleEl.innerHTML = `${escapeHtml(state.weddingInfo.brideNick)} <span class="text-zeta-pink">&amp;</span> ${escapeHtml(state.weddingInfo.groomNick)}`;
+  const metaEl = document.getElementById('sidebar-wedding-meta');
+  if (metaEl) metaEl.textContent = `${formatDateIndo(state.weddingInfo.date)} · ${state.weddingInfo.city}`;
+  const uName = document.getElementById('active-user-name');
+  const uAv = document.getElementById('active-user-avatar');
+  const uRole = document.getElementById('active-user-role');
+  if (uName) uName.textContent = state.activeUser.name;
+  if (uAv) uAv.textContent = state.activeUser.initial;
+  if (uRole) uRole.textContent = state.activeUser.role || 'Aktif mengedit';
+  updateSyncStatusUI();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast'), m = document.getElementById('toast-message');
+  if (!t || !m) return;
+  m.textContent = msg; t.classList.remove('hidden'); t.classList.add('flex');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
+}
+
+function navigateTo(pageId) {
+  state.currentPage = pageId; saveState(); renderAll(true); toggleMobileSidebar(false);
+  document.getElementById('main-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleMobileSidebar(open) {
+  const sb = document.getElementById('sidebar'), bd = document.getElementById('sidebar-backdrop');
+  if (!sb || !bd) return;
+  if (open) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+  else { sb.classList.add('-translate-x-full'); bd.classList.add('hidden'); }
+}
+
+function toggleSidebarCollapse() { state.sidebarCollapsed = !state.sidebarCollapsed; applySidebarCollapse(); saveState(); }
+function applySidebarCollapse() {
+  const sb = document.getElementById('sidebar'), dock = document.getElementById('bottom-dock'), labels = document.querySelectorAll('.sidebar-label');
+  if (!sb) return;
+  if (state.sidebarCollapsed) {
+    sb.classList.remove('w-64'); sb.classList.add('w-[70px]');
+    if (dock) { dock.classList.remove('lg:left-64'); dock.classList.add('lg:left-[70px]'); }
+    labels.forEach(el => el.classList.add('hidden'));
+  } else {
+    sb.classList.add('w-64'); sb.classList.remove('w-[70px]');
+    if (dock) { dock.classList.add('lg:left-64'); dock.classList.remove('lg:left-[70px]'); }
+    labels.forEach(el => el.classList.remove('hidden'));
+  }
+}
+
+function toggleUserSwitcher() { document.getElementById('user-switcher-menu')?.classList.toggle('hidden'); }
+function switchActiveUser(name, initial, role) {
+  state.activeUser = { name, initial, role };
+  document.getElementById('user-switcher-menu')?.classList.add('hidden');
+  saveState(`Masuk dengan akses ${name}`); renderAll(); showToast(`Aktif sebagai ${name}`);
+}
+
+function renderSidebarNav() {
+  const nav = document.getElementById('sidebar-nav');
+  if (!nav) return;
+  nav.innerHTML = SIDEBAR_ITEMS.map(item => {
+    const active = state.currentPage === item.id;
+    return `<button onclick="navigateTo('${item.id}')" title="${item.label}" class="w-full flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-left ${active ? 'nav-item-active font-medium' : 'text-zeta-muted hover:text-zeta-text hover:bg-white/[0.04]'}"><i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-zeta-pink' : ''}"></i><span class="sidebar-label truncate">${item.label}</span></button>`;
+  }).join('');
+}
+
+function renderDock() {
+  document.querySelectorAll('.dock-btn').forEach(btn => {
+    const id = btn.getAttribute('data-dock');
+    const active = state.currentPage === id;
+    btn.classList.remove('bg-[#2c334a]', 'bg-white/10', 'text-white', 'text-zeta-text', 'text-zeta-muted');
+    if (active && id === 'checklist') btn.classList.add('bg-[#2c334a]', 'text-white');
+    else if (active) btn.classList.add('bg-white/10', 'text-zeta-text');
+    else btn.classList.add('text-zeta-muted');
+  });
+}
+
+function renderAll(animatePage = false) {
+  updateRealtimeHeader(); applySidebarCollapse(); renderSidebarNav(); renderDock(); renderPage(animatePage);
+  if (window.lucide) lucide.createIcons();
+}
+
+function renderPage(animatePage = false) {
+  const container = document.getElementById('page-container');
+  if (!container) return;
+  if (budgetChartInstance) { budgetChartInstance.destroy(); budgetChartInstance = null; }
+  if (animatePage) { container.classList.remove('page-animate'); void container.offsetWidth; container.classList.add('page-animate'); }
+
+  switch (state.currentPage) {
+    case 'moodboard': container.innerHTML = renderMoodboardPage(); break;
+    case 'budget': container.innerHTML = renderBudgetPage(); initBudgetChart(); break;
+    case 'hari-h': container.innerHTML = renderHariHPage(); break;
+    case 'checklist': container.innerHTML = renderChecklistPage(); break;
+    case 'data-pengantin': container.innerHTML = renderDataPengantinPage(); break;
+    case 'dashboard': container.innerHTML = renderDashboardPage(); initDashboardChart(); break;
+    case 'tamu': container.innerHTML = renderTamuPage(); break;
+    case 'undangan': container.innerHTML = renderUndanganPage(); break;
+    case 'kabar': container.innerHTML = renderKabarPage(); break;
+    case 'kalender': container.innerHTML = renderKalenderPage(); break;
+    case 'tabungan': container.innerHTML = renderTabunganPage(); break;
+    case 'seserahan': container.innerHTML = renderSeserahanPage(); break;
+    case 'survey': container.innerHTML = renderSurveyPage(); break;
+    case 'vendor': container.innerHTML = renderVendorPage(); break;
+    case 'musik': container.innerHTML = renderMusikPage(); break;
+    case 'dokumen': container.innerHTML = renderDokumenPage(); break;
+    default: container.innerHTML = renderMoodboardPage();
+  }
+}
+
+function renderEmptyBox(title, desc, btnText, onClickFn) {
+  return `<div class="zeta-card rounded-2xl p-6"><div class="zeta-dashed-box rounded-xl p-6 bg-[#191513] text-center space-y-2"><p class="text-sm font-medium text-zeta-text">${title}</p><p class="text-xs text-zeta-muted max-w-md mx-auto leading-relaxed">${desc}</p>${btnText ? `<button onclick="${onClickFn}" class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zeta-plum hover:bg-zeta-plum/85 text-white text-xs font-medium transition-all">${btnText}</button>` : ''}</div></div>`;
+}
+
+/* ==================== 1. MOODBOARD (UPLOAD + AUTO GENERATE + SCREENSHOT MATCH) ==================== */
+function renderMoodboardPage() {
+  const activePage = state.moodboardPage || 'Riasan';
+  const theme = MOODBOARD_THEMES.find(t => t.id === state.moodboardTheme) || MOODBOARD_THEMES[0];
+  const items = (state.moodboardItems || []).filter(m => m.page === activePage);
+  const layout = state.moodboardLayout || 'Polaroid';
+
+  return `
+    <div class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div class="text-[11px] font-medium text-zeta-pink mb-1">Konsep &amp; Referensi Visual</div>
+          <h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight text-zeta-text">Moodboard</h1>
+          <p class="text-xs sm:text-sm text-zeta-muted mt-1 max-w-xl">Konsep pernikahan kalian, halaman per halaman. Upload foto sendiri atau buat otomatis, beri catatan, lalu bagikan satu link ke vendor.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zeta-card hover:bg-zeta-elevated border border-zeta-border text-xs font-medium transition-colors">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-zeta-pink"></i>
+            <span>Upload Foto</span>
+            <input type="file" accept="image/*" multiple class="hidden" onchange="handleMoodboardUpload(event)" />
+          </label>
+          <button onclick="generateAutoMoodboard('${escapeHtml(activePage)}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold transition-colors">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+            <span>Buat Otomatis</span>
+          </button>
+          <button onclick="shareMoodboardLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zeta-card hover:bg-zeta-elevated border border-zeta-border text-xs font-medium transition-colors">
+            <i data-lucide="share-2" class="w-3.5 h-3.5 text-zeta-muted"></i>
+            <span>Link Vendor</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 7 Pages Tabs -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-zeta-border">
+        ${MOODBOARD_PAGES.map(pg => `
+          <button onclick="state.moodboardPage='${pg}';saveState();renderAll()" class="px-3.5 py-2 text-xs font-medium whitespace-nowrap border-b-2 transition-all ${activePage === pg ? 'border-zeta-pink text-zeta-text' : 'border-transparent text-zeta-muted hover:text-zeta-text'}">${pg}</button>
+        `).join('')}
+      </div>
+
+      <!-- Theme & Layout Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-zeta-muted">Warna Latar:</span>
+          ${MOODBOARD_THEMES.map(th => `
+            <button onclick="state.moodboardTheme='${th.id}';saveState();renderAll()" title="${th.label}" class="w-6 h-6 rounded-full border-2 transition-transform ${state.moodboardTheme === th.id ? 'border-white scale-110' : 'border-white/20'}" style="background:${th.bg}"></button>
+          `).join('')}
+        </div>
+        <div class="inline-flex p-0.5 rounded-full bg-zeta-card border border-zeta-border text-[11px]">
+          ${['Polaroid', 'Grid'].map(ly => `
+            <button onclick="state.moodboardLayout='${ly}';saveState();renderAll()" class="px-3 py-1 rounded-full font-medium transition-colors ${layout === ly ? 'bg-zeta-plum text-white' : 'text-zeta-muted'}">${ly}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Interactive Moodboard Canvas (Matches Screenshot Olive/Theme Board) -->
+      <div class="rounded-3xl p-6 sm:p-8 border border-white/10 shadow-2xl transition-colors duration-300 relative overflow-hidden" style="background: linear-gradient(135deg, ${theme.bg} 0%, #171411 100%)">
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <div class="text-[11px] uppercase tracking-[0.2em]" style="color:${theme.accent}">0${MOODBOARD_PAGES.indexOf(activePage) + 1} · ${escapeHtml(state.weddingInfo.brideNick)} &amp; ${escapeHtml(state.weddingInfo.groomNick)}</div>
+            <h2 class="text-2xl sm:text-3xl font-semibold text-white mt-1">${escapeHtml(activePage)}</h2>
+          </div>
+          <span class="text-[11px] px-3 py-1 rounded-full bg-black/30 text-white/80 border border-white/10">${items.length} Referensi</span>
+        </div>
+
+        ${items.length === 0 ? `
+          <div class="rounded-2xl border border-dashed border-white/20 bg-black/20 p-8 text-center space-y-3">
+            <p class="text-sm font-medium text-white">Halaman "${escapeHtml(activePage)}" belum punya foto referensi</p>
+            <p class="text-xs text-white/70 max-w-md mx-auto">Upload foto dari galeri HP/laptopmu atau klik <strong>Buat Otomatis</strong> untuk menyusun kartu konsep ${escapeHtml(activePage)} secara instan.</p>
+            <div class="flex flex-wrap justify-center gap-2 pt-2">
+              <label class="cursor-pointer px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-medium transition-colors">
+                Upload Foto Sendiri
+                <input type="file" accept="image/*" multiple class="hidden" onchange="handleMoodboardUpload(event)" />
+              </label>
+              <button onclick="generateAutoMoodboard('${escapeHtml(activePage)}')" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Buat Otomatis</button>
+            </div>
+          </div>
+        ` : `
+          <div class="${layout === 'Polaroid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'grid grid-cols-2 sm:grid-cols-3 gap-4'}">
+            ${items.map((item, idx) => `
+              <div class="${layout === 'Polaroid' ? `bg-[#f7f3ee] text-[#1e1916] p-3 pb-4 rounded-lg shadow-xl transition-transform duration-300 hover:scale-[1.02] ${idx % 2 === 0 ? '-rotate-1' : 'rotate-1'} hover:rotate-0` : 'bg-black/30 border border-white/10 rounded-2xl overflow-hidden'} relative group">
+                <div class="aspect-[4/3] w-full overflow-hidden rounded bg-black/20">
+                  <img src="${item.imgDataUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover" />
+                </div>
+                <div class="${layout === 'Polaroid' ? 'pt-3 px-1' : 'p-3 text-white'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="text-xs font-semibold truncate">${escapeHtml(item.title)}</div>
+                    <button onclick="deleteMoodboardItem('${item.id}')" class="opacity-70 hover:opacity-100 text-red-500 shrink-0" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                  <p class="text-[11px] ${layout === 'Polaroid' ? 'text-[#5c534d]' : 'text-white/75'} mt-1 leading-snug">${escapeHtml(item.note)}</p>
+                  <button onclick="editMoodboardNote('${item.id}')" class="mt-1.5 text-[10px] font-medium ${layout === 'Polaroid' ? 'text-[#7c3b64]' : 'text-zeta-pink'} hover:underline">Edit catatan</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function handleMoodboardUpload(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  const page = state.moodboardPage || 'Riasan';
+  let processed = 0;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 720;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const compressedUrl = canvas.toDataURL('image/jpeg', 0.78);
+        if (!state.moodboardItems) state.moodboardItems = [];
+        state.moodboardItems.push({
+          id: 'mb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          page,
+          title: file.name.replace(/\.[^/.]+$/, ''),
+          note: `Diunggah oleh ${state.activeUser.name} · Tambahkan catatan untuk vendor`,
+          imgDataUrl: compressedUrl,
+        });
+        processed++;
+        if (processed === files.length) {
+          saveState(`Mengunggah ${files.length} foto moodboard di ${page}`);
+          renderAll();
+          showToast(`${files.length} foto ditambahkan ke ${page}`);
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function makeEditorialCardSvg(title, subtitle, c1, c2, c3) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
+    <rect width="600" height="450" fill="url(#g)"/>
+    <circle cx="480" cy="110" r="90" fill="${c3}" opacity="0.25"/>
+    <circle cx="140" cy="340" r="120" fill="${c3}" opacity="0.18"/>
+    <rect x="48" y="48" width="504" height="354" rx="18" fill="none" stroke="${c3}" stroke-opacity="0.45" stroke-width="2"/>
+    <text x="300" y="205" text-anchor="middle" fill="#f7f3ee" font-family="Inter, sans-serif" font-size="28" font-weight="600">${title}</text>
+    <text x="300" y="245" text-anchor="middle" fill="${c3}" font-family="Inter, sans-serif" font-size="16">${subtitle}</text>
+    <rect x="210" y="290" width="44" height="24" rx="6" fill="${c1}" stroke="#fff" stroke-opacity="0.4"/>
+    <rect x="278" y="290" width="44" height="24" rx="6" fill="${c2}" stroke="#fff" stroke-opacity="0.4"/>
+    <rect x="346" y="290" width="44" height="24" rx="6" fill="${c3}" stroke="#fff" stroke-opacity="0.4"/>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function generateAutoMoodboard(page) {
+  const presets = {
+    'Dekorasi': [
+      { title: 'Pelaminan Floral Arch', note: 'Bunga segar putih, dusty rose, dan daun zaitun dengan lighting warm 2700K.', c1: '#2b211b', c2: '#4a2540', c3: '#e59ac7' },
+      { title: 'Welcome Gate & Signage', note: 'Akrilik bening dengan tulisan nama Novy & Denny serta rangkaian bunga sudut.', c1: '#323a12', c2: '#1e2614', c3: '#c9d68a' },
+    ],
+    'Busana pengantin': [
+      { title: 'Kebaya Akad Ivory Klasik', note: 'Payet mutiara lembut dengan veil tile panjang untuk prosesi akad.', c1: '#3a2b24', c2: '#231a15', c3: '#ede3d7' },
+      { title: 'Jas Resepsi Dark Espresso', note: 'Potongan tailored warna espresso gelap dipadu dasi kupu-kupu hitam.', c1: '#231c18', c2: '#151210', c3: '#d88bb8' },
+    ],
+    'Riasan': [
+      { title: 'Soft Glam Flawless Akad', note: 'Complexion satin natural, blush dusty rose, dan lip nude hangat.', c1: '#381e30', c2: '#21151d', c3: '#f2b8d8' },
+      { title: 'Bold Classic Resepsi', note: 'Sanggul modern dengan aksesori melati/siger dan riasan mata tegas.', c1: '#323a12', c2: '#1d220d', c3: '#e8d5b7' },
+    ],
+  };
+  const list = presets[page] || [
+    { title: `Konsep Utama ${page}`, note: `Referensi warna & gaya ${page} pilihan Novy & Denny.`, c1: '#381e30', c2: '#2b211b', c3: '#d88bb8' },
+    { title: `Detail Aksen ${page}`, note: `Sentuhan tekstur elegan & pencahayaan hangat untuk ${page}.`, c1: '#1e2e24', c2: '#151916', c3: '#93d1ad' },
+  ];
+  if (!state.moodboardItems) state.moodboardItems = [];
+  list.forEach((p, i) => {
+    state.moodboardItems.push({
+      id: 'mb_auto_' + Date.now() + '_' + i,
+      page,
+      title: p.title,
+      note: p.note,
+      imgDataUrl: makeEditorialCardSvg(p.title, `${page} · Novy & Denny`, p.c1, p.c2, p.c3),
+    });
+  });
+  saveState(`Membuat moodboard otomatis untuk halaman ${page}`);
+  renderAll();
+  showToast(`Moodboard ${page} dibuat otomatis`);
+}
+
+function editMoodboardNote(id) {
+  const item = (state.moodboardItems || []).find(m => m.id === id);
+  if (!item) return;
+  openModal('Edit Catatan Moodboard', `
+    <form onsubmit="saveMoodboardNote(event, '${id}')" class="space-y-3">
+      <div><label class="text-xs text-zeta-muted">Judul</label><input id="mb-ed-t" required value="${escapeHtml(item.title)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div>
+      <div><label class="text-xs text-zeta-muted">Catatan untuk Vendor</label><textarea id="mb-ed-n" rows="3" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm">${escapeHtml(item.note)}</textarea></div>
+      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Batal</button><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs font-medium">Simpan</button></div>
+    </form>
+  `);
+}
+function saveMoodboardNote(e, id) {
+  e.preventDefault();
+  const item = (state.moodboardItems || []).find(m => m.id === id);
+  if (item) { item.title = document.getElementById('mb-ed-t').value.trim(); item.note = document.getElementById('mb-ed-n').value.trim(); }
+  closeModal(); saveState('Memperbarui catatan moodboard'); renderAll();
+}
+function deleteMoodboardItem(id) { state.moodboardItems = (state.moodboardItems || []).filter(m => m.id !== id); saveState('Menghapus item moodboard'); renderAll(); }
+function shareMoodboardLink() {
+  const url = window.location.href.split('?')[0] + `?akses=novy&room=${encodeURIComponent(getSupabaseConfig().roomId || 'novy-denny-2027')}`;
+  copyText(url, 'Link moodboard disalin untuk vendor');
+}
+
+/* ==================== 2. BUDGET (100% MATCHING SCREENSHOT) ==================== */
+function renderBudgetPage() {
+  const limit = Number(state.budgetLimit) || 0;
+  const allocated = state.budget.reduce((a, b) => a + b.estimasi, 0);
+  const paid = state.budget.reduce((a, b) => a + b.terbayar, 0);
+  const sisaTagihan = Math.max(0, allocated - paid);
+  const belumDialokasikan = Math.max(0, limit - allocated);
+  const allocPct = limit > 0 ? Math.round((allocated / limit) * 100) : 0;
+  const barPct = limit > 0 ? Math.min(100, Math.round((allocated / limit) * 100)) : 0;
+  const sub = state.budgetSubTab || 'Pengeluaran';
+
+  let kondisiLabel = 'Aman', kondisiColor = 'text-emerald-400';
+  if (limit > 0 && allocated > limit) { kondisiLabel = 'Overbudget'; kondisiColor = 'text-red-400'; }
+  else if (limit > 0 && allocated > limit * 0.85) { kondisiLabel = 'Waspada'; kondisiColor = 'text-amber-300'; }
+
+  let subContent = '';
+  if (sub === 'Pengeluaran') {
+    subContent = state.budget.length === 0 ? `
+      <div class="rounded-2xl p-10 text-center space-y-3 border border-amber-500/20 bg-[#271d0f]">
+        <div class="w-10 h-10 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center mx-auto"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+        <h3 class="text-base font-semibold text-zeta-text">Belum ada pengeluaran</h3>
+        <p class="text-xs text-zeta-muted max-w-md mx-auto leading-relaxed">Catat perkiraan biaya tiap bagian pernikahan, terus pantau berapa yang benar-benar sudah dibayar.</p>
+        <button onclick="openAddBudgetModal()" class="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold transition-colors">+ Tambah pengeluaran</button>
+      </div>
+    ` : `
+      <div class="zeta-card rounded-2xl overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm min-w-[520px]">
+          <thead class="border-b border-zeta-border text-[11px] uppercase text-zeta-muted"><tr><th class="p-4">Pos Pengeluaran</th><th class="p-4">Estimasi</th><th class="p-4">Sudah Dibayar</th><th class="p-4">Sisa Tagihan</th><th class="p-4 text-right">Aksi</th></tr></thead>
+          <tbody class="divide-y divide-zeta-border">
+            ${state.budget.map(b => `<tr><td class="p-4 font-medium">${escapeHtml(b.item)}<div class="text-[11px] text-zeta-muted font-normal">${escapeHtml(b.kategori)}</div></td><td class="p-4">${formatRupiah(b.estimasi)}</td><td class="p-4 text-emerald-400">${formatRupiah(b.terbayar)}</td><td class="p-4 text-zeta-pink">${formatRupiah(Math.max(0, b.estimasi - b.terbayar))}</td><td class="p-4 text-right space-x-2"><button onclick="addPaymentPrompt('${b.id}')" class="text-xs text-zeta-pink hover:underline">+ Bayar</button><button onclick="deleteBudget('${b.id}')" class="text-zeta-muted hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5 inline"></i></button></td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (sub === 'Pembayaran') {
+    const logs = state.budgetPayments || [];
+    subContent = logs.length === 0 ? renderEmptyBox('Belum ada riwayat pembayaran', 'Setiap pembayaran DP atau pelunasan yang kamu catat akan tampil di sini.', '', '') : `
+      <div class="zeta-card rounded-2xl divide-y divide-zeta-border">
+        ${logs.map(p => `<div class="p-4 flex justify-between items-center"><div><div class="text-sm font-medium">${escapeHtml(p.item)}</div><div class="text-xs text-zeta-muted">${formatDateIndo(p.tanggal)} · Dicatat oleh ${escapeHtml(p.aktor)}</div></div><div class="text-sm font-semibold text-emerald-400">${formatRupiah(p.nominal)}</div></div>`).join('')}
+      </div>
+    `;
+  } else {
+    subContent = state.budget.length === 0 ? renderEmptyBox('Belum ada rencana alokasi', 'Tambahkan pengeluaran terlebih dahulu untuk melihat grafik rencana budget.', 'Tambah Pengeluaran', 'openAddBudgetModal()') : `
+      <div class="zeta-card rounded-2xl p-5"><h3 class="text-base font-semibold mb-3">Grafik Rencana Alokasi Budget</h3><div class="relative h-64"><canvas id="budgetDoughnutChart"></canvas></div></div>
+    `;
+  }
+
+  return `
+    <div class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="text-xs text-amber-300/90 mb-1">${formatRupiah(allocated)} dari ${formatRupiah(limit)} dialokasikan</div>
+          <h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight">Budget</h1>
+          <p class="text-xs sm:text-sm text-zeta-muted mt-1">Berapa biaya pernikahan kamu, dan berapa yang sudah dibayar.</p>
+        </div>
+        <button onclick="openAddBudgetModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold self-start sm:self-auto transition-colors">+ Tambah pengeluaran</button>
+      </div>
+
+      <!-- 4 Colored KPI Cards (Matches Screenshot) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button onclick="openSetBudgetLimitModal()" class="rounded-2xl p-4 text-left border border-amber-500/20 bg-[#292010] hover:border-amber-400/40 transition-colors">
+          <div class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-amber-300/80"><span>BUDGET</span><i data-lucide="pencil" class="w-3 h-3"></i></div>
+          <div class="text-lg sm:text-xl font-semibold text-zeta-text mt-2 truncate">${formatRupiah(limit)}</div>
+        </button>
+        <div class="rounded-2xl p-4 border border-orange-500/20 bg-[#2b1c17]">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-orange-300/80">DIALOKASIKAN</div>
+          <div class="text-lg sm:text-xl font-semibold text-zeta-text mt-2 truncate">${formatRupiah(allocated)}</div>
+          <div class="text-[10.5px] text-orange-200/60 mt-1">${allocPct}% dari budget</div>
+        </div>
+        <div class="rounded-2xl p-4 border border-emerald-500/20 bg-[#14251b]">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">SUDAH DIBAYAR</div>
+          <div class="text-lg sm:text-xl font-semibold text-zeta-text mt-2 truncate">${formatRupiah(paid)}</div>
+        </div>
+        <div class="rounded-2xl p-4 border border-pink-500/20 bg-[#291724]">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-pink-300/80">SISA TAGIHAN</div>
+          <div class="text-lg sm:text-xl font-semibold text-zeta-text mt-2 truncate">${formatRupiah(sisaTagihan)}</div>
+          <div class="text-[10.5px] text-pink-200/60 mt-1">${formatRupiah(belumDialokasikan)} belum dialokasikan</div>
+        </div>
+      </div>
+
+      <!-- Kondisi Budget Bar -->
+      <div class="zeta-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2"><span class="text-[11px] uppercase tracking-wider text-zeta-muted">KONDISI BUDGET</span><span class="font-medium ${kondisiColor}">${kondisiLabel}</span></div>
+          <span class="text-zeta-muted">${formatRupiah(allocated)} dari ${formatRupiah(limit)}</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-white/5 overflow-hidden"><div class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width:${barPct}%"></div></div>
+      </div>
+
+      <!-- 3 Sub-tabs -->
+      <div class="inline-flex p-1 rounded-full bg-zeta-card border border-zeta-border">
+        ${['Pengeluaran', 'Pembayaran', 'Rencana'].map(tb => `<button onclick="state.budgetSubTab='${tb}';renderAll()" class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors ${sub === tb ? 'bg-[#2c2521] text-white' : 'text-zeta-muted hover:text-zeta-text'}">${tb}</button>`).join('')}
+      </div>
+
+      ${subContent}
+    </div>
+  `;
+}
+
+function openSetBudgetLimitModal() {
+  openModal('Atur Total Budget Pernikahan', `<form onsubmit="saveBudgetLimit(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Total Budget (Rp)</label><input id="bl-amt" type="number" min="0" required value="${state.budgetLimit || 0}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/5 text-xs">Batal</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Simpan</button></div></form>`);
+}
+function saveBudgetLimit(e) { e.preventDefault(); state.budgetLimit = Number(document.getElementById('bl-amt').value) || 0; closeModal(); saveState(`Mengatur total budget ${formatRupiah(state.budgetLimit)}`); renderAll(); }
+
+/* ==================== 3. HARI-H (CREATIVE TIMELINE + SCREENSHOT MATCH) ==================== */
+function renderHariHPage() {
+  const sorted = [...state.hariH].sort((a, b) => (a.waktu || '').localeCompare(b.waktu || ''));
+  return `
+    <div class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div class="text-xs text-orange-300/90 mb-1">${formatDateLongIndo(state.weddingInfo.date)}</div>
+          <h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight">Hari-H</h1>
+          <p class="text-xs sm:text-sm text-zeta-muted mt-1">Rundown jam per jam, biar semua vendor dan kedua keluarga tahu urutan acaranya.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto no-print">
+          ${state.hariH.length > 0 ? `<button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-zeta-card hover:bg-zeta-elevated border border-zeta-border text-xs font-medium">Cetak Rundown</button>` : ''}
+          <button onclick="openAddHariHModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold transition-colors">+ Tambah acara</button>
+        </div>
+      </div>
+
+      ${sorted.length === 0 ? `
+        <div class="rounded-2xl p-10 text-center space-y-3 border border-orange-500/20 bg-[#2b1a14]">
+          <div class="w-10 h-10 rounded-full bg-orange-500/20 text-orange-300 flex items-center justify-center mx-auto"><i data-lucide="calendar-clock" class="w-5 h-5"></i></div>
+          <h3 class="text-base font-semibold text-zeta-text">Rundown masih kosong</h3>
+          <p class="text-xs text-zeta-muted max-w-md mx-auto leading-relaxed">Susun acaranya jam per jam biar nggak ada yang bingung acara selanjutnya apa.</p>
+          <div class="flex flex-wrap justify-center gap-2 pt-2">
+            <button onclick="openAddHariHModal()" class="px-4 py-2 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold">+ Tambah acara</button>
+            <button onclick="generateCreativeRundown()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium">Buat Rundown Otomatis</button>
+          </div>
+        </div>
+      ` : `
+        <div class="relative pl-6 sm:pl-8 space-y-4 before:content-[''] before:absolute before:left-2.5 sm:before:left-3.5 before:top-3 before:bottom-3 before:w-px before:bg-gradient-to-b before:from-zeta-pink before:via-orange-400/50 before:to-transparent">
+          ${sorted.map((h, idx) => `
+            <div class="relative zeta-card zeta-card-hover rounded-2xl p-4 sm:p-5">
+              <span class="absolute -left-[22px] sm:-left-[26px] top-6 w-3 h-3 rounded-full bg-zeta-pink ring-4 ring-zeta-bg"></span>
+              <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg bg-zeta-plumSoft text-zeta-pink text-xs font-semibold">${escapeHtml(h.waktu)}</span>
+                    ${h.fase ? `<span class="px-2 py-0.5 rounded-full bg-white/5 text-[10.5px] text-zeta-muted">${escapeHtml(h.fase)}</span>` : ''}
+                    <span class="text-[11px] text-zeta-muted">#${idx + 1}</span>
+                  </div>
+                  <h4 class="text-sm sm:text-base font-semibold text-zeta-text">${escapeHtml(h.agenda)}</h4>
+                  <div class="flex flex-wrap items-center gap-3 text-xs text-zeta-muted">
+                    <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-zeta-pink"></i> ${escapeHtml(h.lokasi || '-')}</span>
+                    <span class="flex items-center gap-1"><i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-400"></i> PIC: ${escapeHtml(h.pic || '-')}</span>
+                  </div>
+                  ${h.catatan ? `<p class="text-xs text-zeta-muted/90 pt-1">${escapeHtml(h.catatan)}</p>` : ''}
+                </div>
+                <button onclick="deleteHariH('${h.id}')" class="text-zeta-muted hover:text-red-400 self-end sm:self-start p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+  `;
+}
+
+function generateCreativeRundown() {
+  state.hariH = [
+    { id: 'hh1', waktu: '05:00 - 07:00', fase: 'Persiapan', agenda: 'Makeup Pengantin, Keluarga & Pemasangan Busana Akad', lokasi: 'Bridal Suite', pic: 'MUA & Tim WO', catatan: 'Sarapan ringan sebelum rias selesai pukul 06:45.' },
+    { id: 'hh2', waktu: '07:30 - 08:00', fase: 'Penyambutan', agenda: 'Kedatangan Rombongan Pria & Serah Terima Seserahan', lokasi: 'Foyer Ballroom', pic: 'Panitia Kedua Keluarga', catatan: 'Simbolis penyerahan seserahan & pengalungan bunga.' },
+    { id: 'hh3', waktu: '08:00 - 09:30', fase: 'Akad Nikah', agenda: 'Pembacaan Ayat Suci, Khutbah Nikah, Ijab Kabul & Sungkeman', lokasi: 'Ruang Akad Utama', pic: 'Penghulu KUA & MC', catatan: 'Saksi & wali nikah standby di meja akad 15 menit sebelumnya.' },
+    { id: 'hh4', waktu: '09:30 - 11:00', fase: 'Transisi & Foto', agenda: 'Retouch Busana Resepsi & Sesi Foto Keluarga Inti', lokasi: 'Pelaminan Utama', pic: 'Tim Dokumentasi', catatan: 'Daftar foto keluarga dipanggil berurutan oleh MC.' },
+    { id: 'hh5', waktu: '11:30 - 14:30', fase: 'Resepsi', agenda: 'Kirab Pengantin, Ramah Tamah Tamu, Makan Siang & Lempar Buket', lokasi: 'Grand Ballroom', pic: 'Full Team WO & Band', catatan: 'Lagu kirab diputar tepat saat pintu ballroom dibuka.' },
+  ];
+  saveState('Membuat rundown Hari-H otomatis');
+  renderAll();
+  showToast('Rundown Hari-H dibuat');
+}
+function deleteHariH(id) { state.hariH = state.hariH.filter(x => x.id !== id); saveState('Menghapus sesi rundown'); renderAll(); }
+
+/* ==================== 4. DUAL ACCESS MODAL (DENNY & NOVY TERINTEGRASI) ==================== */
+function openDualAccessModal() {
+  const baseUrl = window.location.href.split('?')[0];
+  const room = encodeURIComponent(getSupabaseConfig().roomId || 'novy-denny-2027');
+  const linkDenny = `${baseUrl}?akses=denny&room=${room}`;
+  const linkNovy = `${baseUrl}?akses=novy&room=${room}`;
+
+  openModal('2 Akses Terintegrasi (Denny & Novy)', `
+    <div class="space-y-4">
+      <p class="text-xs text-zeta-muted leading-relaxed">
+        Denny dan Novy masing-masing memiliki akses sendiri yang langsung mencatat nama pengubah secara realtime dan saling terintegrasi.
+      </p>
+      <div class="p-3.5 rounded-xl bg-[#191513] border border-zeta-border space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-zeta-plum text-zeta-pink flex items-center justify-center text-xs font-semibold">D</span>
+            <div><div class="text-xs font-semibold">Akses Denny Sukma</div><div class="text-[10px] text-zeta-muted">Mempelai Pria</div></div>
+          </div>
+          <button onclick="switchActiveUser('Denny Sukma', 'D', 'Akses Mempelai Pria');closeModal()" class="px-2.5 py-1 rounded-lg bg-zeta-plum text-white text-[11px]">Masuk</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input readonly value="${escapeHtml(linkDenny)}" class="flex-1 bg-zeta-card border border-zeta-border rounded-lg px-2.5 py-1.5 text-[11px] text-zeta-muted" />
+          <button onclick="copyText('${escapeHtml(linkDenny)}', 'Link akses Denny disalin')" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px]">Salin</button>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-[#191513] border border-zeta-border space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-pink-900/70 text-pink-200 flex items-center justify-center text-xs font-semibold">N</span>
+            <div><div class="text-xs font-semibold">Akses Novy M.</div><div class="text-[10px] text-zeta-muted">Mempelai Wanita</div></div>
+          </div>
+          <button onclick="switchActiveUser('Novy M.', 'N', 'Akses Mempelai Wanita');closeModal()" class="px-2.5 py-1 rounded-lg bg-pink-800 text-white text-[11px]">Masuk</button>
+        </div>
+        <div class="flex gap-1.5">
+          <input readonly value="${escapeHtml(linkNovy)}" class="flex-1 bg-zeta-card border border-zeta-border rounded-lg px-2.5 py-1.5 text-[11px] text-zeta-muted" />
+          <button onclick="copyText('${escapeHtml(linkNovy)}', 'Link akses Novy disalin')" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px]">Salin</button>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+/* ==================== REMAINING PAGES (CHECKLIST, DATA PENGANTIN, DLL) ==================== */
+function renderChecklistPage() {
+  const days = Math.max(0, getDaysRemaining()), total = state.checklist.length, doneCount = state.checklist.filter(c => c.done).length;
+  const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+  const statusFilter = state.checklistFilterStatus || 'Belum', q = (state.checklistSearch || '').toLowerCase(), urgentOnly = !!state.checklistUrgentOnly, viewMode = state.checklistView || 'bagian';
+  const filteredItems = state.checklist.filter(c => {
+    if (statusFilter === 'Belum' && c.done) return false;
+    if (statusFilter === 'Selesai' && !c.done) return false;
+    if (urgentOnly && !c.mendesak) return false;
+    if (q && !c.judul.toLowerCase().includes(q) && !c.bagian.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const ringR = 30, ringC = 2 * Math.PI * ringR, ringOffset = ringC - (pct / 100) * ringC;
+
+  const listHtml = viewMode === 'bagian' ? `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+      ${CHECKLIST_CATEGORIES.map(cat => {
+        const allInCat = state.checklist.filter(c => c.bagian === cat), doneInCat = allInCat.filter(c => c.done).length, itemsToShow = filteredItems.filter(c => c.bagian === cat);
+        const isExpanded = !!state.expandedCategories?.[cat] || (q.length > 0 && itemsToShow.length > 0);
+        const smR = 9, smC = 2 * Math.PI * smR, smOff = smC - (allInCat.length ? doneInCat / allInCat.length : 0) * smC;
+        return `
+          <div class="zeta-card rounded-2xl overflow-hidden ${isExpanded ? 'md:col-span-2' : ''}">
+            <button onclick="toggleChecklistCategory('${escapeHtml(cat).replace(/'/g, "\\'")}')" class="w-full px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] text-left">
+              <div class="flex items-center gap-2.5 min-w-0"><i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-4 h-4 text-zeta-muted shrink-0"></i><span class="text-[13px] font-medium truncate">${escapeHtml(cat)}</span></div>
+              <div class="flex items-center gap-2.5 shrink-0"><span class="text-xs text-zeta-muted">${doneInCat}/${allInCat.length}</span><svg class="w-5 h-5 -rotate-90" viewBox="0 0 24 24"><circle cx="12" cy="12" r="${smR}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2" /><circle cx="12" cy="12" r="${smR}" fill="none" stroke="#d88bb8" stroke-width="2" stroke-dasharray="${smC}" stroke-dashoffset="${smOff}" stroke-linecap="round" /></svg></div>
+            </button>
+            ${isExpanded ? `<div class="border-t border-zeta-border divide-y divide-zeta-border page-animate">${itemsToShow.length === 0 ? `<div class="px-5 py-4 text-xs text-zeta-muted flex justify-between"><span>Kosong di filter ini.</span><button onclick="openAddChecklistModal('${escapeHtml(cat).replace(/'/g, "\\'")}')" class="text-zeta-pink hover:underline">+ Tambah tugas</button></div>` : itemsToShow.map(item => `<div class="px-5 py-3.5 flex items-start justify-between gap-3 hover:bg-white/[0.02]"><label class="flex items-start gap-3.5 cursor-pointer flex-1 min-w-0"><input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}')" class="mt-0.5 w-4 h-4 accent-[#d88bb8] cursor-pointer shrink-0" /><div class="min-w-0"><div class="text-[13px] ${item.done ? 'line-through text-zeta-muted' : 'text-zeta-text'}">${escapeHtml(item.judul)}</div><div class="flex flex-wrap items-center gap-2 mt-1.5">${item.tanggal ? `<span class="text-[11px] text-zeta-muted">${formatShortDayMonth(item.tanggal)}</span>` : ''}${item.mendesak && !item.done ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">Mendesak</span>` : ''}</div></div></label><button onclick="deleteChecklistItem('${item.id}')" class="text-zeta-muted hover:text-red-400 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>`).join('')}</div>` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  ` : `<div class="zeta-card rounded-2xl divide-y divide-zeta-border mt-3">${[...filteredItems].sort((a,b)=>(a.tanggal||'9').localeCompare(b.tanggal||'9')).map(item => `<div class="px-5 py-3.5 flex items-start justify-between gap-3"><label class="flex items-start gap-3.5 cursor-pointer flex-1"><input type="checkbox" ${item.done?'checked':''} onchange="toggleChecklistItem('${item.id}')" class="mt-0.5 w-4 h-4 accent-[#d88bb8]" /><div><div class="text-[13px] ${item.done?'line-through text-zeta-muted':''}">${escapeHtml(item.judul)}</div><div class="text-[11px] text-zeta-muted mt-1">${formatShortDayMonth(item.tanggal)} · ${escapeHtml(item.bagian)}</div></div></label></div>`).join('')}</div>`;
+
+  return `
+    <div class="space-y-5">
+      <div><h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight">Checklist</h1><p class="text-xs sm:text-sm text-zeta-muted mt-1.5">Semua yang perlu kamu urus sebelum hari-H, per bagian atau per minggu.</p></div>
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button onclick="exportChecklistCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zeta-card border border-zeta-border text-xs font-medium"><i data-lucide="download" class="w-3.5 h-3.5 text-zeta-muted"></i><span>Export</span></button>
+        <button onclick="openAgamaAdatModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zeta-card border border-zeta-border text-xs font-medium"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-zeta-muted"></i><span>Agama &amp; adat</span></button>
+        <button onclick="openResetChecklistModal()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zeta-card border border-zeta-border text-xs font-medium"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-zeta-muted"></i><span>Reset</span></button>
+        <button onclick="openAddChecklistModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold"><i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah tugas</span></button>
+      </div>
+      <div class="zeta-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-5">
+        <div class="relative w-20 h-20 shrink-0 flex items-center justify-center"><svg class="w-20 h-20 -rotate-90" viewBox="0 0 72 72"><circle cx="36" cy="36" r="${ringR}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3.5" /><circle cx="36" cy="36" r="${ringR}" fill="none" stroke="#d88bb8" stroke-width="3.5" stroke-dasharray="${ringC}" stroke-dashoffset="${ringOffset}" stroke-linecap="round" /></svg><div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-lg font-semibold leading-none">${days}</span><span class="text-[8.5px] uppercase text-zeta-muted mt-1">HARI LAGI</span></div></div>
+        <div class="flex-1 space-y-2.5"><div class="text-xs text-zeta-muted">${formatDateLongIndo(state.weddingInfo.date)} · ${escapeHtml(state.weddingInfo.acaraType)}</div><div class="flex justify-between text-xs"><span class="text-zeta-muted">Progres persiapan</span><span class="font-semibold">${pct}%</span></div><div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-zeta-pink rounded-full transition-all duration-500" style="width:${pct}%"></div></div><div class="flex justify-between text-xs"><span class="text-zeta-muted">Item selesai</span><span>${doneCount} / ${total}</span></div></div>
+      </div>
+      <div class="space-y-3">
+        <div class="inline-flex p-1 rounded-full bg-zeta-card border border-zeta-border">${['Belum', 'Selesai', 'Semua'].map(st => `<button onclick="state.checklistFilterStatus='${st}';renderAll()" class="px-3.5 py-1 rounded-full text-xs font-medium ${statusFilter === st ? 'bg-[#2c334a] text-white' : 'text-zeta-muted'}">${st}</button>`).join('')}</div>
+        <div class="flex items-center gap-2.5"><div class="relative flex-1"><i data-lucide="search" class="w-4 h-4 text-zeta-muted absolute left-3.5 top-1/2 -translate-y-1/2"></i><input type="text" value="${escapeHtml(state.checklistSearch || '')}" oninput="state.checklistSearch=this.value;renderAll()" placeholder="Cari tugas atau bagian" class="w-full pl-10 pr-4 py-2 rounded-full bg-zeta-card border border-zeta-border text-xs sm:text-sm" /></div><button onclick="state.checklistUrgentOnly=!state.checklistUrgentOnly;renderAll()" class="px-4 py-2 rounded-full border text-xs font-medium ${urgentOnly ? 'bg-amber-500/20 border-amber-400/40 text-amber-300' : 'bg-zeta-card border-zeta-border'}">Filter</button></div>
+      </div>
+      <div class="pt-1"><div class="flex items-center justify-between"><span class="text-[11px] font-semibold uppercase tracking-wider text-zeta-muted">TO DO LIST · ${total} ITEM</span><div class="inline-flex p-0.5 rounded-full bg-zeta-card border border-zeta-border text-[11px]"><button onclick="state.checklistView='bagian';renderAll()" class="px-3 py-1 rounded-full ${viewMode === 'bagian' ? 'bg-[#2c334a] text-white' : 'text-zeta-muted'}">Per bagian</button><button onclick="state.checklistView='linimasa';renderAll()" class="px-3 py-1 rounded-full ${viewMode === 'linimasa' ? 'bg-[#2c334a] text-white' : 'text-zeta-muted'}">Linimasa</button></div></div>${listHtml}</div>
+    </div>
+  `;
+}
+function toggleChecklistCategory(cat) { if (!state.expandedCategories) state.expandedCategories = {}; state.expandedCategories[cat] = !state.expandedCategories[cat]; renderAll(); }
+function toggleChecklistItem(id) { const item = state.checklist.find(c => c.id === id); if (!item) return; item.done = !item.done; saveState(`${item.done ? 'Menyelesaikan' : 'Membuka'} "${item.judul}"`); renderAll(); }
+function deleteChecklistItem(id) { state.checklist = state.checklist.filter(c => c.id !== id); saveState('Menghapus item checklist'); renderAll(); }
+function exportChecklistCSV() { copyText(state.checklist.map(c => `${c.bagian}\t${c.judul}\t${c.done ? 'Selesai' : 'Belum'}`).join('\n'), 'Checklist disalin'); }
+function openAgamaAdatModal() { openModal('Agama & Adat', `<form onsubmit="saveAgamaAdat(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Agama</label><select id="aa-agama" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm">${['Islam','Kristen','Katolik','Hindu','Buddha'].map(a=>`<option ${state.weddingInfo.agama===a?'selected':''}>${a}</option>`).join('')}</select></div><div><label class="text-xs text-zeta-muted">Adat</label><input id="aa-adat" value="${escapeHtml(state.weddingInfo.adat||'')}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function saveAgamaAdat(e) { e.preventDefault(); state.weddingInfo.agama = document.getElementById('aa-agama').value; state.weddingInfo.adat = document.getElementById('aa-adat').value.trim(); closeModal(); saveState('Agama & adat diperbarui'); renderAll(); }
+function openResetChecklistModal() { openModal('Reset Checklist', `<div class="space-y-2.5"><button onclick="state.checklist=[];closeModal();saveState('Checklist dikosongkan');renderAll()" class="w-full p-3.5 rounded-xl bg-[#191513] border border-zeta-border text-left"><div class="text-sm font-medium">Kosongkan Semua (Input Manual)</div></button><button onclick="state.checklist=JSON.parse(JSON.stringify(DEFAULT_CHECKLIST_TEMPLATE));closeModal();saveState('Template dimuat');renderAll()" class="w-full p-3.5 rounded-xl bg-[#191513] border border-zeta-border text-left"><div class="text-sm font-medium text-zeta-pink">Muat Template 14 Bagian</div></button></div>`); }
+function openAddChecklistModal(defaultBagian) { const sel = defaultBagian || CHECKLIST_CATEGORIES[0]; openModal('Tambah tugas', `<form onsubmit="submitChecklist(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Tugas</label><input id="ck-judul" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Bagian</label><select id="ck-bag" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm">${CHECKLIST_CATEGORIES.map(c=>`<option value="${escapeHtml(c)}" ${c===sel?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Tenggat</label><input id="ck-tgl" type="date" value="2026-12-20" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><label class="flex items-center gap-2 pt-6 text-xs"><input id="ck-urg" type="checkbox" class="accent-[#d88bb8]" /> Mendesak</label></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Simpan</button></div></form>`); }
+function submitChecklist(e) { e.preventDefault(); const judul = document.getElementById('ck-judul').value.trim(), bagian = document.getElementById('ck-bag').value; state.checklist.unshift({ id: 'ck_' + Date.now(), judul, bagian, tanggal: document.getElementById('ck-tgl').value, mendesak: document.getElementById('ck-urg').checked, done: false }); state.expandedCategories[bagian] = true; closeModal(); saveState(`Menambahkan "${judul}"`); renderAll(); }
+
+function renderDataPengantinPage() {
+  const sub = state.briefSubTab || 'pengantin';
+  const tabs = [{ id: 'pengantin', label: 'Pengantin' }, { id: 'acara', label: 'Acara' }, { id: 'panitia', label: 'Panitia' }, { id: 'vendor', label: 'Vendor' }, { id: 'daftar', label: 'Daftar' }];
+  let bodyHtml = '';
+  if (sub === 'pengantin') {
+    bodyHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">${renderPengantinCard('wanita', 'PENGANTIN WANITA', state.pengantin.wanita)}${renderPengantinCard('pria', 'PENGANTIN PRIA', state.pengantin.pria)}</div><div class="mt-5 zeta-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><div class="text-[11px] uppercase tracking-wider text-zeta-muted">Info Utama Acara</div><div class="text-sm font-medium mt-1">${escapeHtml(state.weddingInfo.brideNick)} &amp; ${escapeHtml(state.weddingInfo.groomNick)} · ${formatDateIndo(state.weddingInfo.date)} · ${escapeHtml(state.weddingInfo.city)}</div><div class="text-xs text-zeta-muted mt-0.5">${escapeHtml(state.weddingInfo.venue || 'Venue belum diisi')}</div></div><button onclick="openEditWeddingInfoModal()" class="px-3.5 py-2 rounded-xl bg-zeta-elevated border border-zeta-border text-xs font-medium">Ubah Info Acara</button></div>`;
+  } else {
+    bodyHtml = `<div class="mt-6">${renderEmptyBox(`Data ${sub} belum diisi`, `Tambahkan data ${sub} secara manual.`, '', '')}</div>`;
+  }
+  return `<div><h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight">Data pengantin</h1><p class="text-sm text-zeta-muted mt-2 max-w-xl">Data kalian dan acaranya yang biasa diminta wedding organizer sebelum technical meeting.</p><div class="flex flex-wrap items-center gap-2.5 mt-5 no-print"><button onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zeta-card border border-zeta-border text-xs font-medium"><i data-lucide="file-text" class="w-3.5 h-3.5 text-zeta-muted"></i><span>Export PDF</span></button><button onclick="openExportWebModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zeta-card border border-zeta-border text-xs font-medium"><i data-lucide="globe" class="w-3.5 h-3.5 text-zeta-muted"></i><span>Export Web</span></button></div><div class="mt-6 p-1 rounded-full bg-zeta-card border border-zeta-border flex items-center gap-1 overflow-x-auto no-print">${tabs.map(t => `<button onclick="state.briefSubTab='${t.id}';saveState();renderAll()" class="px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap ${sub === t.id ? 'subtab-active' : 'text-zeta-muted'}">${t.label}</button>`).join('')}</div>${bodyHtml}</div>`;
+}
+function renderPengantinCard(side, title, data) {
+  if (!data.filled) return `<div class="zeta-card rounded-2xl p-5"><div class="text-[11px] font-semibold uppercase tracking-[0.08em] text-zeta-muted mb-3.5">${title}</div><div class="zeta-dashed-box rounded-xl p-5 bg-[#191513]"><p class="text-xs font-medium text-zeta-muted">Belum diisi.</p><p class="text-xs text-zeta-muted/80 mt-1">Tulis nama ayah dan ibu lengkap, seperti yang akan dibacakan.</p><button onclick="openEditPengantinModal('${side}')" class="mt-3 text-xs font-medium text-zeta-pink">Isi pengantin ${side}</button></div></div>`;
+  return `<div class="zeta-card rounded-2xl p-5"><div class="flex justify-between mb-3.5"><div class="text-[11px] font-semibold uppercase text-zeta-muted">${title}</div><button onclick="openEditPengantinModal('${side}')" class="text-xs text-zeta-pink">Edit</button></div><div class="rounded-xl p-4 bg-[#191513] border border-zeta-border space-y-1.5"><div class="text-base font-semibold">${escapeHtml(data.namaLengkap)}</div><div class="text-xs text-zeta-pink">${escapeHtml(data.anakKe)}</div><div class="text-xs text-zeta-muted pt-2 border-t border-zeta-border">Ayah: ${escapeHtml(data.ayah)} · Ibu: ${escapeHtml(data.ibu)}</div></div></div>`;
+}
+
+function renderDashboardPage() {
+  const days = Math.max(0, getDaysRemaining());
+  const doneCount = state.checklist.filter(c => c.done).length;
+  const totalCheck = state.checklist.length;
+  const limit = Number(state.budgetLimit) || 0;
+  const allocated = state.budget.reduce((a, b) => a + b.estimasi, 0);
+  const paid = state.budget.reduce((a, b) => a + b.terbayar, 0);
+  const sisa = Math.max(0, allocated - paid);
+  const tamuHadir = state.tamu.filter(t => t.rsvp === 'Hadir').reduce((a, b) => a + b.pax, 0);
+
+  const urgentCats = [
+    'Administrasi & perencanaan',
+    'Makeup & busana',
+    'Makanan & katering',
+    'Panitia & petugas',
+    'Dekorasi',
+    'Mahar & seserahan',
+  ];
+
+  const berikutnyaItems = [
+    { judul: 'Ajukan cuti menikah dan rencanakan bulan madu', sub: 'Checklist · Persiapan lainnya', hari: '7 hari lagi', bag: 'Persiapan lainnya' },
+    { judul: 'Album Dokumentasi', sub: 'Checklist · Dokumentasi', hari: '7 hari lagi', bag: 'Dokumentasi' },
+    { judul: 'Baju Orang Tua dan Besan', sub: 'Checklist · Makeup & busana', hari: '7 hari lagi', bag: 'Makeup & busana' },
+    { judul: 'Baju Pendamping (Pagar Ayu & Pagar Bagus)', sub: 'Checklist · Makeup & busana', hari: '7 hari lagi', bag: 'Makeup & busana' },
+    { judul: 'Baju Pengantin Akad (CPP & CPW)', sub: 'Checklist · Makeup & busana', hari: '7 hari lagi', bag: 'Makeup & busana' },
+  ];
+
+  const hasScore = doneCount > 0 || limit > 0 || allocated > 0;
+  const skor = totalCheck > 0 ? Math.round((doneCount / totalCheck) * 100) : 0;
+
+  return `
+    <div class="space-y-4 max-w-3xl mx-auto">
+      <!-- Top Header -->
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="text-[10px] font-semibold uppercase tracking-[0.14em] text-zeta-muted">PERNIKAHAN</div>
+          <h1 class="text-2xl sm:text-[32px] font-semibold tracking-tight mt-1 text-zeta-text">
+            ${escapeHtml(state.weddingInfo.brideNick)} <span class="text-zeta-pink">&amp;</span> ${escapeHtml(state.weddingInfo.groomNick)}
+          </h1>
+          <div class="text-xs text-zeta-muted mt-1">${formatDateLongIndo(state.weddingInfo.date)} · ${escapeHtml(state.weddingInfo.city)}</div>
+        </div>
+        <button onclick="openDualAccessModal()" class="inline-flex items-center gap-1.5 text-xs text-zeta-muted hover:text-zeta-text transition-colors pt-1">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i><span>Bagikan</span>
+        </button>
+      </div>
+
+      <!-- 42 hari lagi -->
+      <div class="pt-1 pb-1">
+        <span class="text-2xl sm:text-3xl font-semibold text-zeta-pink">${days}</span>
+        <span class="text-xs text-zeta-muted ml-1">hari lagi</span>
+      </div>
+
+      <!-- Cute Animated Cat Card (Replaces Kabar & Promo) -->
+      <div onclick="greetCuteCat(this)" class="cursor-pointer zeta-card zeta-card-hover rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-[#261a22] via-[#1e1916] to-[#241c18] flex items-center gap-4">
+        <div class="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-2xl bg-[#161210]/70 border border-zeta-pink/20 flex items-center justify-center overflow-hidden">
+          <svg viewBox="0 0 120 120" class="w-20 h-20 cat-body">
+            <!-- Floating Hearts -->
+            <path class="cat-heart" d="M92 24 c-2-3-7-2-7 2 0 4 7 9 7 9 s7-5 7-9 c0-4-5-5-7-2z" fill="#e59ac7"/>
+            <path class="cat-heart" style="animation-delay:0.7s" d="M24 30 c-1.5-2.5-5.5-1.5-5.5 1.5 0 3 5.5 7 5.5 7 s5.5-4 5.5-7 c0-3-4-4-5.5-1.5z" fill="#f4b8da"/>
+            <!-- Tail -->
+            <path class="cat-tail" d="M84 88 Q108 78 102 58" fill="none" stroke="#f5ebe6" stroke-width="8" stroke-linecap="round"/>
+            <!-- Body -->
+            <ellipse cx="60" cy="84" rx="26" ry="20" fill="#fff7f3"/>
+            <!-- Paws -->
+            <ellipse cx="47" cy="98" rx="7" ry="5" fill="#f3ded6"/>
+            <ellipse cx="73" cy="98" rx="7" ry="5" fill="#f3ded6"/>
+            <!-- Ears -->
+            <polygon points="34,48 30,22 52,36" fill="#fff7f3"/>
+            <polygon points="86,48 90,22 68,36" fill="#fff7f3"/>
+            <polygon points="36,44 33,27 48,37" fill="#f4a8c8"/>
+            <polygon points="84,44 87,27 72,37" fill="#f4a8c8"/>
+            <!-- Head -->
+            <ellipse cx="60" cy="54" rx="28" ry="23" fill="#fff7f3"/>
+            <!-- Blush -->
+            <ellipse cx="40" cy="60" rx="5" ry="3" fill="#f4a8c8" opacity="0.7"/>
+            <ellipse cx="80" cy="60" rx="5" ry="3" fill="#f4a8c8" opacity="0.7"/>
+            <!-- Eyes -->
+            <circle class="cat-eye" cx="48" cy="52" r="4" fill="#231c18"/>
+            <circle class="cat-eye" cx="72" cy="52" r="4" fill="#231c18"/>
+            <circle cx="49.5" cy="50.5" r="1.4" fill="#ffffff"/>
+            <circle cx="73.5" cy="50.5" r="1.4" fill="#ffffff"/>
+            <!-- Nose & Mouth -->
+            <polygon points="58,57 62,57 60,60" fill="#e59ac7"/>
+            <path d="M54 62 Q57 65 60 61 Q63 65 66 62" fill="none" stroke="#3b2f2a" stroke-width="2" stroke-linecap="round"/>
+            <!-- Little Ribbon Collar -->
+            <path d="M44 72 Q60 77 76 72" fill="none" stroke="#e59ac7" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="60" cy="76" r="3" fill="#fbbf24"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-zeta-pink">Novy &amp; Denny Companion</div>
+          <h3 class="text-sm sm:text-base font-semibold text-zeta-text mt-0.5">Semangat persiapan hari bahagianya!</h3>
+          <p class="text-xs text-zeta-muted mt-1 leading-relaxed">Satu langkah kecil setiap hari menuju 17 Januari 2027. Ketuk kucingnya untuk menyapa.</p>
+        </div>
+      </div>
+
+      <!-- Akun Pasangan -->
+      <div class="rounded-2xl p-5 bg-gradient-to-br from-[#3c2135] to-[#241621] border border-zeta-pink/20 flex flex-col justify-between gap-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-pink-200/70">AKUN PASANGAN</div>
+            <h3 class="text-base sm:text-lg font-semibold text-white mt-2">Atur pernikahan ini berdua</h3>
+            <p class="text-xs text-pink-100/75 mt-1 max-w-md leading-relaxed">
+              Pasangan kamu belum punya akses. Buatkan akunnya, lalu kalian bisa mengatur persiapan dari HP masing-masing.
+            </p>
+          </div>
+          <div class="flex items-center -space-x-1.5 shrink-0">
+            <span class="w-7 h-7 rounded-full bg-[#e59ac7] text-[#1c1218] text-xs font-bold flex items-center justify-center">D</span>
+            <button onclick="openDualAccessModal()" class="w-7 h-7 rounded-full border border-dashed border-pink-300/50 text-pink-200 flex items-center justify-center text-xs hover:bg-white/10">+</button>
+          </div>
+        </div>
+        <div>
+          <button onclick="openDualAccessModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold transition-colors">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>Buatkan akun</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sejauh Ini -->
+      <div class="zeta-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="uppercase tracking-wider text-zeta-muted font-semibold">SEJAUH INI</span>
+          <button onclick="navigateTo('checklist')" class="inline-flex items-center gap-1 text-zeta-muted hover:text-zeta-text"><i data-lucide="info" class="w-3 h-3"></i><span>Info</span></button>
+        </div>
+        ${!hasScore ? `
+          <div class="zeta-dashed-box rounded-xl p-3 text-xs text-zeta-muted">
+            Belum ada yang bisa dihitung. Skornya muncul begitu kalian punya checklist selesai atau total budget.
+          </div>
+        ` : `
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs"><span class="text-zeta-muted">Skor kesiapan (${doneCount}/${totalCheck} checklist)</span><span class="font-semibold text-zeta-pink">${skor}%</span></div>
+            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden"><div class="h-full bg-zeta-pink rounded-full transition-all duration-500" style="width:${skor}%"></div></div>
+          </div>
+        `}
+      </div>
+
+      <!-- 3 Colored KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button onclick="navigateTo('budget')" class="rounded-2xl p-4 text-left border border-amber-500/20 bg-[#292010] hover:border-amber-400/40 transition-colors">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">DIALOKASIKAN</div>
+          <div class="text-lg font-semibold text-zeta-text mt-1.5">${formatRupiah(allocated)}</div>
+          <div class="text-[11px] text-amber-200/60 mt-0.5">dari ${formatRupiah(limit)}</div>
+        </button>
+        <button onclick="navigateTo('budget')" class="rounded-2xl p-4 text-left border border-orange-500/20 bg-[#2b1c17] hover:border-orange-400/40 transition-colors">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-orange-300/80">SUDAH DIBAYAR</div>
+          <div class="text-lg font-semibold text-zeta-text mt-1.5">${formatRupiah(paid)}</div>
+          <div class="text-[11px] text-orange-200/60 mt-0.5">sisa ${formatRupiah(sisa)}</div>
+        </button>
+        <button onclick="navigateTo('tamu')" class="rounded-2xl p-4 text-left border border-emerald-500/20 bg-[#14251b] hover:border-emerald-400/40 transition-colors">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">KONFIRMASI HADIR</div>
+          <div class="text-lg font-semibold text-zeta-text mt-1.5">${tamuHadir}</div>
+          <div class="text-[11px] text-emerald-200/60 mt-0.5">${state.tamu.length ? state.tamu.length + ' tamu terdata' : 'Belum ada tamu'}</div>
+        </button>
+      </div>
+
+      <!-- Berikutnya -->
+      <div class="pt-2 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-zeta-muted">BERIKUTNYA</span>
+          <button onclick="navigateTo('kalender')" class="text-zeta-muted hover:text-zeta-text inline-flex items-center gap-1"><span>Buka kalender</span><i data-lucide="arrow-right" class="w-3 h-3"></i></button>
+        </div>
+        <div class="zeta-card rounded-2xl divide-y divide-zeta-border">
+          ${berikutnyaItems.map(item => `
+            <button onclick="state.expandedCategories['${item.bag}']=true;navigateTo('checklist')" class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors">
+              <div class="min-w-0">
+                <div class="text-xs sm:text-[13px] font-medium text-zeta-text truncate">${escapeHtml(item.judul)}</div>
+                <div class="text-[11px] text-zeta-muted mt-0.5">${escapeHtml(item.sub)}</div>
+              </div>
+              <span class="text-[11px] text-zeta-muted shrink-0">${item.hari}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Kategori Mendesak -->
+      <div class="pt-2 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-zeta-muted">KATEGORI MENDESAK</span>
+          <button onclick="navigateTo('checklist')" class="text-zeta-muted hover:text-zeta-text inline-flex items-center gap-1"><span>Semua checklist</span><i data-lucide="arrow-right" class="w-3 h-3"></i></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          ${urgentCats.map(cat => {
+            const items = state.checklist.filter(c => c.bagian === cat);
+            const done = items.filter(c => c.done).length;
+            const catPct = items.length ? Math.round((done / items.length) * 100) : 0;
+            return `
+              <button onclick="state.expandedCategories={'${cat}':true};navigateTo('checklist')" class="zeta-card zeta-card-hover rounded-2xl p-3.5 text-left flex flex-col justify-between gap-2">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-xs font-medium text-zeta-text leading-snug">${escapeHtml(cat)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-zeta-muted shrink-0">${catPct}%</span>
+                </div>
+                <div class="text-[10.5px] text-zeta-muted">${items.length} item · tenggat 7 hari lagi</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- Vendor -->
+      <div class="pt-2 space-y-2.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-zeta-muted">VENDOR</span>
+          <button onclick="navigateTo('vendor')" class="text-zeta-muted hover:text-zeta-text inline-flex items-center gap-1"><span>Semua vendor</span><i data-lucide="arrow-right" class="w-3 h-3"></i></button>
+        </div>
+        ${state.vendors.length === 0 ? `
+          <button onclick="navigateTo('vendor')" class="w-full text-left rounded-2xl p-4 bg-[#12252b] border border-teal-500/20 hover:border-teal-400/40 text-xs text-teal-100/80 transition-colors">
+            Belum ada vendor. Simpan semua kontak, harga, dan status pembayarannya di satu tempat.
+          </button>
+        ` : `
+          <div class="zeta-card rounded-2xl divide-y divide-zeta-border">
+            ${state.vendors.slice(0, 3).map(v => `<div class="p-3.5 flex justify-between text-xs"><span class="font-medium">${escapeHtml(v.nama)}</span><span class="text-zeta-pink">${escapeHtml(v.status)}</span></div>`).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function initDashboardChart() {}
+function initBudgetChart() { const ctx = document.getElementById('budgetDoughnutChart'); if (!ctx || !window.Chart || state.budget.length === 0) return; budgetChartInstance = new Chart(ctx, { type: 'doughnut', data: { labels: state.budget.map(b => b.kategori), datasets: [{ data: state.budget.map(b => b.estimasi), backgroundColor: ['#d88bb8', '#7b9cf5', '#65c488', '#e6b86a', '#9c6ade'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#f2ece9', font: { size: 11 } } } } } }); }
+
+function renderTamuPage() {
+  const q = (window._tamuQuery || '').toLowerCase(), list = state.tamu.filter(t => t.nama.toLowerCase().includes(q));
+  return `<div class="space-y-5"><div class="flex justify-between items-center"><div><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Daftar Tamu</h1><p class="text-xs sm:text-sm text-zeta-muted mt-1">${state.tamu.length} undangan terdata.</p></div><button onclick="openAddTamuModal()" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">+ Tambah Tamu</button></div>${list.length === 0 ? renderEmptyBox('Belum ada data tamu', 'Masukkan nama tamu undangan secara manual.', 'Tambah Tamu', 'openAddTamuModal()') : `<div class="zeta-card rounded-2xl overflow-x-auto"><table class="w-full text-left text-xs sm:text-sm min-w-[500px]"><thead class="border-b border-zeta-border text-[11px] uppercase text-zeta-muted"><tr><th class="p-4">Nama</th><th class="p-4">Pihak</th><th class="p-4">Kursi</th><th class="p-4">RSVP</th><th class="p-4 text-right">Aksi</th></tr></thead><tbody class="divide-y divide-zeta-border">${list.map(t => `<tr><td class="p-4 font-medium">${escapeHtml(t.nama)}</td><td class="p-4 text-zeta-muted">${escapeHtml(t.pihak)}</td><td class="p-4">${t.pax}</td><td class="p-4"><select onchange="updateTamuRsvp('${t.id}', this.value)" class="bg-[#191513] border border-zeta-border rounded-lg px-2 py-1 text-xs">${['Hadir','Belum','Berhalangan'].map(o=>`<option ${t.rsvp===o?'selected':''}>${o}</option>`).join('')}</select></td><td class="p-4 text-right"><button onclick="deleteTamu('${t.id}')" class="text-zeta-muted hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td></tr>`).join('')}</tbody></table></div>`}</div>`;
+}
+function updateTamuRsvp(id, val) { const t = state.tamu.find(x => x.id === id); if (!t) return; t.rsvp = val; saveState(`RSVP ${t.nama} diubah`); renderAll(); }
+function deleteTamu(id) { state.tamu = state.tamu.filter(x => x.id !== id); saveState('Menghapus tamu'); renderAll(); }
+
+function renderUndanganPage() {
+  const activeTpl = INVITATION_TEMPLATES.find(t => t.id === state.selectedInviteTemplate) || INVITATION_TEMPLATES[0];
+  return `<div class="space-y-6"><div><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Undangan Digital</h1><p class="text-xs sm:text-sm text-zeta-muted mt-1">Pilih 7 tema dan siapkan pesan WhatsApp personal.</p></div><div class="zeta-card rounded-2xl p-4 space-y-3"><div class="flex gap-2 overflow-x-auto pb-1">${INVITATION_TEMPLATES.map(tpl => `<button onclick="state.selectedInviteTemplate='${tpl.id}';saveState();renderAll()" class="px-3.5 py-2 rounded-xl text-xs font-medium border ${state.selectedInviteTemplate === tpl.id ? 'bg-zeta-plum text-white border-zeta-pink/40' : 'bg-[#191513] text-zeta-muted border-zeta-border'}">${tpl.id}</button>`).join('')}</div><div class="rounded-2xl p-6 bg-gradient-to-br ${activeTpl.bg} border border-zeta-border text-center space-y-2"><div class="text-[11px] uppercase tracking-[0.2em]" style="color:${activeTpl.accent}">The Wedding Of</div><div class="text-2xl font-semibold">${escapeHtml(state.weddingInfo.brideNick)} &amp; ${escapeHtml(state.weddingInfo.groomNick)}</div><div class="text-xs text-zeta-muted">${formatDateLongIndo(state.weddingInfo.date)}</div></div></div></div>`;
+}
+
+function renderKabarPage() { return `<div class="space-y-5"><div><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Kabar terbaru</h1></div><form onsubmit="addManualNote(event)" class="zeta-card rounded-2xl p-4 flex gap-2"><input id="manual-feed-input" required placeholder="Tulis catatan untuk pasangan..." class="flex-1 bg-[#191513] border border-zeta-border rounded-xl px-3 py-2 text-sm" /><button class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Kirim</button></form>${state.feed.length === 0 ? renderEmptyBox('Belum ada kabar', 'Aktivitas terbaru akan muncul di sini.', '', '') : `<div class="space-y-3">${state.feed.map(f => `<div class="zeta-card rounded-2xl p-4 text-xs"><span class="text-zeta-pink font-medium">${escapeHtml(f.aktor)}</span> · <span class="text-zeta-muted">${escapeHtml(f.waktu)}</span><p class="text-sm mt-1">${escapeHtml(f.teks)}</p></div>`).join('')}</div>`}</div>`; }
+function addManualNote(e) { e.preventDefault(); const v = document.getElementById('manual-feed-input')?.value.trim(); if (v) { saveState(v); renderAll(); } }
+
+function renderKalenderPage() { return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Kalender</h1><button onclick="openAddKalenderModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Tambah Jadwal</button></div>${state.kalender.length === 0 ? renderEmptyBox('Belum ada jadwal', 'Tambahkan jadwal meeting atau fitting.', 'Tambah Jadwal', 'openAddKalenderModal()') : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.kalender.map(ev => `<div class="zeta-card rounded-2xl p-4 flex justify-between"><div><div class="text-xs text-zeta-pink">${formatDateIndo(ev.tanggal)}</div><div class="text-sm font-medium">${escapeHtml(ev.judul)}</div><div class="text-xs text-zeta-muted">${escapeHtml(ev.waktu)} · ${escapeHtml(ev.lokasi)}</div></div><button onclick="state.kalender=state.kalender.filter(x=>x.id!=='${ev.id}');saveState();renderAll()" class="text-zeta-muted hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>`).join('')}</div>`}</div>`; }
+function renderTabunganPage() { const tot = state.tabungan.logs.reduce((a, b) => a + b.nominal, 0); return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Tabungan</h1><button onclick="openAddTabunganModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Catat Setoran</button></div><div class="zeta-card rounded-2xl p-5"><div class="text-xs text-zeta-muted">Terkumpul</div><div class="text-2xl font-semibold text-zeta-pink mt-1">${formatRupiah(tot)}</div></div>${state.tabungan.logs.length === 0 ? renderEmptyBox('Belum ada setoran', 'Catat setoran tabungan nikah secara manual.', 'Catat Setoran', 'openAddTabunganModal()') : `<div class="zeta-card rounded-2xl divide-y divide-zeta-border">${state.tabungan.logs.map(l => `<div class="p-4 flex justify-between text-sm"><span>${escapeHtml(l.catatan)} (${escapeHtml(l.penyetor)})</span><span class="text-emerald-400 font-semibold">+ ${formatRupiah(l.nominal)}</span></div>`).join('')}</div>`}</div>`; }
+function renderSeserahanPage() { return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Seserahan</h1><button onclick="openAddSeserahanModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Tambah Item</button></div>${state.seserahan.length === 0 ? renderEmptyBox('Seserahan kosong', 'Tambahkan item seserahan secara manual.', 'Tambah Item', 'openAddSeserahanModal()') : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.seserahan.map(s => `<div class="zeta-card rounded-2xl p-4 flex justify-between items-center"><div><div class="text-sm font-medium">${escapeHtml(s.nama)}</div><div class="text-xs text-zeta-muted">${formatRupiah(s.harga)}</div></div><span class="text-xs text-zeta-pink">${escapeHtml(s.status)}</span></div>`).join('')}</div>`}</div>`; }
+function renderSurveyPage() { return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Survey Vendor</h1><button onclick="openAddSurveyModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Tambah Kandidat</button></div>${state.surveyVendor.length === 0 ? renderEmptyBox('Belum ada kandidat survey', 'Catat penawaran vendor untuk dibandingkan.', 'Tambah Kandidat', 'openAddSurveyModal()') : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.surveyVendor.map(sv => `<div class="zeta-card rounded-2xl p-4"><div class="text-xs text-zeta-pink">${escapeHtml(sv.kategori)}</div><div class="text-sm font-semibold">${escapeHtml(sv.nama)}</div><div class="text-xs text-zeta-muted mt-1">${formatRupiah(sv.harga)}</div></div>`).join('')}</div>`}</div>`; }
+function renderVendorPage() { return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Vendor</h1><button onclick="openAddVendorModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Tambah Vendor</button></div>${state.vendors.length === 0 ? renderEmptyBox('Belum ada vendor deal', 'Tambahkan vendor resmi kalian.', 'Tambah Vendor', 'openAddVendorModal()') : `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.vendors.map(v => `<div class="zeta-card rounded-2xl p-4"><div class="text-xs text-zeta-pink">${escapeHtml(v.kategori)}</div><div class="text-sm font-semibold">${escapeHtml(v.nama)}</div><div class="text-xs text-zeta-muted mt-1">PIC: ${escapeHtml(v.pic)}</div></div>`).join('')}</div>`}</div>`; }
+function renderMusikPage() { return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Musik</h1><button onclick="openAddMusikModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Tambah Lagu</button></div>${state.musik.length === 0 ? renderEmptyBox('Playlist kosong', 'Tambahkan lagu untuk Akad & Resepsi.', 'Tambah Lagu', 'openAddMusikModal()') : `<div class="zeta-card rounded-2xl divide-y divide-zeta-border">${state.musik.map(m => `<div class="p-4 text-sm">${escapeHtml(m.judul)} — ${escapeHtml(m.artis)} <span class="text-xs text-zeta-pink">(${escapeHtml(m.momen)})</span></div>`).join('')}</div>`}</div>`; }
+function renderDokumenPage() { return `<div class="space-y-5"><div class="flex justify-between items-center"><h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">Dokumen</h1><button onclick="openAddDokumenModal()" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">+ Tambah Dokumen</button></div>${state.dokumen.length === 0 ? renderEmptyBox('Belum ada dokumen', 'Tambahkan berkas KUA / Simkah.', 'Tambah Dokumen', 'openAddDokumenModal()') : `<div class="zeta-card rounded-2xl divide-y divide-zeta-border">${state.dokumen.map(d => `<div class="p-4 flex justify-between text-sm"><span>${escapeHtml(d.nama)}</span><span class="text-xs text-zeta-pink">${escapeHtml(d.status)}</span></div>`).join('')}</div>`}</div>`; }
+
+/* ==================== MODALS & SUPABASE ==================== */
+function openSupabaseModal() {
+  const cfg = getSupabaseConfig();
+  openModal('Sinkronisasi Realtime Supabase', `<form onsubmit="saveSupabaseConfig(event)" class="space-y-3"><p class="text-xs text-zeta-muted">Hubungkan ke project Supabase agar akses Denny dan akses Novy selalu tersinkronisasi realtime di semua perangkat.</p><div><label class="text-xs text-zeta-muted">Project URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" placeholder="https://xxxxx.supabase.co" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div><div><label class="text-xs text-zeta-muted">Anon Key</label><input id="sb-key" value="${escapeHtml(cfg.key)}" placeholder="eyJhbGciOi..." class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div><div><label class="text-xs text-zeta-muted">Room ID Pasangan</label><input id="sb-room" value="${escapeHtml(cfg.roomId || 'novy-denny-2027')}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div><div class="pt-2 flex justify-between"><button type="button" onclick="disconnectSupabase()" class="px-3 py-2 rounded-xl bg-white/5 text-xs text-zeta-muted">Mode Lokal</button><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs font-medium">Hubungkan</button></div></form>`);
+}
+function saveSupabaseConfig(e) { e.preventDefault(); try { localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url: document.getElementById('sb-url').value.trim(), key: document.getElementById('sb-key').value.trim(), roomId: document.getElementById('sb-room').value.trim() || 'novy-denny-2027' })); } catch (err) {} closeModal(); initSupabaseSync(); showToast('Menghubungkan ke Supabase...'); }
+function disconnectSupabase() { try { localStorage.removeItem(SUPABASE_CFG_KEY); } catch (err) {} supabaseConnected = false; closeModal(); updateSyncStatusUI(); showToast('Beralih ke mode lokal'); }
+
+function openModal(title, html) { document.getElementById('modal-title').textContent = title; document.getElementById('modal-body').innerHTML = html; const ov = document.getElementById('modal-overlay'); ov.classList.remove('hidden'); ov.classList.add('flex'); if (window.lucide) lucide.createIcons(); }
+function closeModal() { const ov = document.getElementById('modal-overlay'); ov.classList.add('hidden'); ov.classList.remove('flex'); }
+
+function openEditPengantinModal(side) { const d = state.pengantin[side]; openModal(`Isi Data Pengantin ${side === 'wanita' ? 'Wanita' : 'Pria'}`, `<form onsubmit="savePengantinForm(event, '${side}')" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Lengkap</label><input id="f-nama" required value="${escapeHtml(d.namaLengkap)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Putra/Putri ke-</label><input id="f-anak" value="${escapeHtml(d.anakKe)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Nama Ayah</label><input id="f-ayah" required value="${escapeHtml(d.ayah)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Nama Ibu</label><input id="f-ibu" required value="${escapeHtml(d.ibu)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs font-medium">Simpan</button></div></form>`); }
+function savePengantinForm(e, side) { e.preventDefault(); state.pengantin[side] = { filled: true, namaLengkap: document.getElementById('f-nama').value.trim(), anakKe: document.getElementById('f-anak').value.trim(), ayah: document.getElementById('f-ayah').value.trim(), ibu: document.getElementById('f-ibu').value.trim(), telepon: '', instagram: '' }; closeModal(); saveState(`Memperbarui data pengantin ${side}`); renderAll(); }
+function openEditWeddingInfoModal() { const w = state.weddingInfo; openModal('Ubah Info Acara', `<form onsubmit="saveWeddingInfoForm(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Wanita</label><input id="wi-b" required value="${escapeHtml(w.brideNick)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Pria</label><input id="wi-g" required value="${escapeHtml(w.groomNick)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Tanggal</label><input id="wi-d" type="date" required value="${escapeHtml(w.date)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Kota</label><input id="wi-c" required value="${escapeHtml(w.city)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div><label class="text-xs text-zeta-muted">Venue</label><input id="wi-v" value="${escapeHtml(w.venue)}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function saveWeddingInfoForm(e) { e.preventDefault(); state.weddingInfo.brideNick = document.getElementById('wi-b').value.trim(); state.weddingInfo.groomNick = document.getElementById('wi-g').value.trim(); state.weddingInfo.date = document.getElementById('wi-d').value; state.weddingInfo.city = document.getElementById('wi-c').value.trim(); state.weddingInfo.venue = document.getElementById('wi-v').value.trim(); closeModal(); saveState('Info acara diperbarui'); renderAll(); }
+function openExportWebModal() { copyText(`${state.weddingInfo.brideNick} & ${state.weddingInfo.groomNick} - ${formatDateIndo(state.weddingInfo.date)}`, 'Ringkasan brief disalin'); }
+function openWhatsAppAdminModal() { openModal('Chat WhatsApp Admin', `<textarea id="wa-m" rows="4" class="w-full rounded-xl bg-[#191513] border border-zeta-border p-3 text-xs">Halo Admin Zeta, saya ${escapeHtml(state.activeUser.name)} (Pernikahan Novy & Denny).</textarea><div class="flex justify-end"><button onclick="copyText(document.getElementById('wa-m').value, 'Pesan disalin')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs">Salin Pesan</button></div>`); }
+
+function openAddBudgetModal() { openModal('Tambah pengeluaran', `<form onsubmit="submitBudget(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Pengeluaran</label><input id="bg-item" required placeholder="Contoh: DP Ballroom Hotel" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Kategori</label><input id="bg-kat" required placeholder="Venue / Catering / MUA" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Estimasi (Rp)</label><input id="bg-est" type="number" min="0" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Sudah Dibayar (Rp)</label><input id="bg-paid" type="number" min="0" value="0" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Simpan</button></div></form>`); }
+function submitBudget(e) { e.preventDefault(); const item = document.getElementById('bg-item').value.trim(), paid = Number(document.getElementById('bg-paid').value) || 0; state.budget.push({ id: 'bg_' + Date.now(), item, kategori: document.getElementById('bg-kat').value.trim(), estimasi: Number(document.getElementById('bg-est').value) || 0, terbayar: paid }); if (paid > 0) { if (!state.budgetPayments) state.budgetPayments = []; state.budgetPayments.unshift({ item, nominal: paid, tanggal: new Date().toISOString().slice(0, 10), aktor: state.activeUser.name }); } closeModal(); saveState(`Menambahkan pengeluaran "${item}"`); renderAll(); }
+function addPaymentPrompt(id) { const b = state.budget.find(x => x.id === id); if (!b) return; openModal(`Catat Pembayaran: ${b.item}`, `<form onsubmit="submitPayment(event, '${id}')" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nominal (Rp)</label><input id="pay-amt" type="number" min="1" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Catat</button></div></form>`); }
+function submitPayment(e, id) { e.preventDefault(); const b = state.budget.find(x => x.id === id), amt = Number(document.getElementById('pay-amt').value) || 0; if (b && amt > 0) { b.terbayar += amt; if (!state.budgetPayments) state.budgetPayments = []; state.budgetPayments.unshift({ item: b.item, nominal: amt, tanggal: new Date().toISOString().slice(0, 10), aktor: state.activeUser.name }); closeModal(); saveState(`Membayar ${formatRupiah(amt)} untuk ${b.item}`); renderAll(); } }
+function deleteBudget(id) { state.budget = state.budget.filter(b => b.id !== id); saveState('Menghapus pengeluaran'); renderAll(); }
+
+function openAddHariHModal() { openModal('Tambah acara Hari-H', `<form onsubmit="submitHariH(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Waktu</label><input id="hh-w" required placeholder="08:00 - 09:30" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Fase</label><input id="hh-f" placeholder="Akad / Resepsi" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div><label class="text-xs text-zeta-muted">Nama Acara / Agenda</label><input id="hh-a" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Lokasi</label><input id="hh-l" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">PIC</label><input id="hh-p" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div><label class="text-xs text-zeta-muted">Catatan</label><input id="hh-c" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Simpan</button></div></form>`); }
+function submitHariH(e) { e.preventDefault(); const agenda = document.getElementById('hh-a').value.trim(); state.hariH.push({ id: 'hh_' + Date.now(), waktu: document.getElementById('hh-w').value.trim(), fase: document.getElementById('hh-f').value.trim(), agenda, lokasi: document.getElementById('hh-l').value.trim(), pic: document.getElementById('hh-p').value.trim(), catatan: document.getElementById('hh-c').value.trim() }); closeModal(); saveState(`Menambahkan rundown "${agenda}"`); renderAll(); }
+
+function openAddTamuModal() { openModal('Tambah Tamu', `<form onsubmit="submitTamu(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama</label><input id="tm-n" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Pihak</label><select id="tm-p" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm"><option>Bersama</option><option>Novy</option><option>Denny</option></select></div><div><label class="text-xs text-zeta-muted">Kursi</label><input id="tm-x" type="number" min="1" value="2" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Simpan</button></div></form>`); }
+function submitTamu(e) { e.preventDefault(); const nama = document.getElementById('tm-n').value.trim(); state.tamu.unshift({ id: 'tm_' + Date.now(), nama, pihak: document.getElementById('tm-p').value, kategori: 'Tamu', pax: Number(document.getElementById('tm-x').value) || 1, telepon: '', rsvp: 'Belum', undanganTerkirim: false }); closeModal(); saveState(`Menambahkan tamu ${nama}`); renderAll(); }
+
+function openAddKalenderModal() { openModal('Tambah Jadwal', `<form onsubmit="submitKalender(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Judul</label><input id="kl-j" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Tanggal</label><input id="kl-t" type="date" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Waktu</label><input id="kl-w" value="10:00" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div><label class="text-xs text-zeta-muted">Lokasi</label><input id="kl-l" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitKalender(e) { e.preventDefault(); state.kalender.push({ id: 'kl_' + Date.now(), tanggal: document.getElementById('kl-t').value, judul: document.getElementById('kl-j').value.trim(), waktu: document.getElementById('kl-w').value.trim(), lokasi: document.getElementById('kl-l').value.trim() }); closeModal(); saveState('Jadwal ditambahkan'); renderAll(); }
+function openAddTabunganModal() { openModal('Catat Setoran', `<form onsubmit="submitTabungan(event)" class="space-y-3"><div class="grid grid-cols-2 gap-3"><div><label class="text-xs text-zeta-muted">Penyetor</label><select id="tb-w" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm"><option>Bersama</option><option>Denny</option><option>Novy</option></select></div><div><label class="text-xs text-zeta-muted">Nominal</label><input id="tb-n" type="number" min="1" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div></div><div><label class="text-xs text-zeta-muted">Catatan</label><input id="tb-c" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitTabungan(e) { e.preventDefault(); state.tabungan.logs.unshift({ id: 'tb_' + Date.now(), penyetor: document.getElementById('tb-w').value, nominal: Number(document.getElementById('tb-n').value) || 0, catatan: document.getElementById('tb-c').value.trim() }); closeModal(); saveState('Setoran tabungan dicatat'); renderAll(); }
+function openAddSeserahanModal() { openModal('Tambah Seserahan', `<form onsubmit="submitSeserahan(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Item</label><input id="ss-n" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Harga</label><input id="ss-h" type="number" value="0" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitSeserahan(e) { e.preventDefault(); state.seserahan.push({ id: 'ss_' + Date.now(), nama: document.getElementById('ss-n').value.trim(), harga: Number(document.getElementById('ss-h').value) || 0, status: 'Belum dibeli' }); closeModal(); saveState('Seserahan ditambahkan'); renderAll(); }
+function openAddSurveyModal() { openModal('Tambah Kandidat Survey', `<form onsubmit="submitSurvey(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Vendor</label><input id="sv-n" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Kategori</label><input id="sv-k" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Penawaran</label><input id="sv-h" type="number" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitSurvey(e) { e.preventDefault(); state.surveyVendor.push({ id: 'sv_' + Date.now(), nama: document.getElementById('sv-n').value.trim(), kategori: document.getElementById('sv-k').value.trim(), harga: Number(document.getElementById('sv-h').value) || 0 }); closeModal(); saveState('Kandidat survey ditambahkan'); renderAll(); }
+function openAddVendorModal() { openModal('Tambah Vendor', `<form onsubmit="submitVendor(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Vendor</label><input id="vd-n" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Kategori</label><input id="vd-k" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">PIC</label><input id="vd-p" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitVendor(e) { e.preventDefault(); state.vendors.push({ id: 'vd_' + Date.now(), nama: document.getElementById('vd-n').value.trim(), kategori: document.getElementById('vd-k').value.trim(), pic: document.getElementById('vd-p').value.trim(), status: 'Deal' }); closeModal(); saveState('Vendor ditambahkan'); renderAll(); }
+function openAddMusikModal() { openModal('Tambah Lagu', `<form onsubmit="submitMusik(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Judul</label><input id="ms-j" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Artis</label><input id="ms-a" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div><label class="text-xs text-zeta-muted">Momen</label><input id="ms-m" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitMusik(e) { e.preventDefault(); state.musik.push({ id: 'ms_' + Date.now(), judul: document.getElementById('ms-j').value.trim(), artis: document.getElementById('ms-a').value.trim(), momen: document.getElementById('ms-m').value.trim() }); closeModal(); saveState('Lagu ditambahkan'); renderAll(); }
+function openAddDokumenModal() { openModal('Tambah Dokumen', `<form onsubmit="submitDokumen(event)" class="space-y-3"><div><label class="text-xs text-zeta-muted">Nama Dokumen</label><input id="dk-n" required class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-sm" /></div><div class="flex justify-end pt-2"><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs">Simpan</button></div></form>`); }
+function submitDokumen(e) { e.preventDefault(); state.dokumen.push({ id: 'dk_' + Date.now(), nama: document.getElementById('dk-n').value.trim(), status: 'Belum' }); closeModal(); saveState('Dokumen ditambahkan'); renderAll(); }
+
+function copyText(text, toastMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(() => showToast(toastMsg)).catch(() => fallbackCopy(text, toastMsg)); }
+  else { fallbackCopy(text, toastMsg); }
+}
+function fallbackCopy(text, toastMsg) {
+  const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta); showToast(toastMsg);
+}
+
+
+const CUTE_MEOW_SRC = "data:audio/mpeg;base64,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aQTbE4aQSGtXDjcMwHDxHruGOMHd7HvpG5RBhMzSUSQGVKI/pll8DHgi7piURhyIGkmXRItqhNrmA6o0y82gtaCSReUwg8FDkBK2BweZgOBCpsnIGIpWgwmZ5CaJicKacJGXMMKAAoYyqIyx81CcSMGmM2GahxPoyHy24sas4wjREgcriB6DrBYBQmmh//PgxN12lBX8FO6y2AnI6ahKtDEp7LWUabqpqwpXwWBMYkwRDNUNcxMcHAvA40qfZnKHIyzAgqJyiGwQSajYGSZ60gsshsoqCgU9DHQMgkviBDTSPBwrWC0yS4YKFETilFoUimkryd9O4wQFQGvUBvlogQs1EQUS0ws8joarAsOX5CoCgYKFgxuIwOaR4iEB0RlRm4GVQDTYJmzFODDl8gAUeBBIiWRcEUMNBULABxzuw06KpXEU2TSVvAwKYoANNZ02kQwWKP7edFfBhhLOrqAiMwyjTMHW4xtCkLgJrltVtKoAIYuM31bqqyAJrScrQX+QQmc6c1pzHrIVna+tVRYzXjlaDjnadakVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVTJE3ACYJj0NBkaCZj8BJjmHhioLJgOIhiKDZkODRloE5nWGRqAQJtGjxvRBZuTfRpBy5iD3hjPwRnDg5qtJRsivprUdxo6WZmwVRlaWpkQXBiMRhhyJ5goCxCApgCChgEEoVWDDURwAbIMS5M8YB0ceYBjIzxUyqwKMRxGIjAjIhQEnOW6MYdMe8AkcEQxA4MGnMQSMMULCEiY68SykEYWaAJYQQiW0BuaqCq77zzFUgg4UzRDUhM3YQfljUyIjTLFpA5JFWDi6yHVebSGftcbZ9XVR6TJWBTSSNUOXyjcFhxGc//PixON4ZBVAAO6zCECZAiICC76ljjwQsCksjuretxYzPWWLeQAhUAUFIAU0HLlSmpbIEFhdIcXIFwYcYoIcoRLAZ0zUDCdFXiqwDUQAIEDkQCFyPqmTMW4s+aKzxubWG3ZKxJczSX+bVNYBCmOkAIRWQdiBrJiFA5ciQEjgMKCRBEOMDjAhc8vgiWgaXGBgIXGEZQhBS4ac9yCoBEAiYNcEMAFXATBM0GAqZRN/YYa6zJrbNGLKWoBgoKIyhUoZDUActpSCUGjBRMLtA14ZXBgiYbMgIGYrQIrJbh2QRsiIwZDHQAQaYbwExFeCHYyZzYMEuwzE1SDKXCrRCuVURQgRil7Ei1cMTZQudUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ==";
+let _meowAudio = null;
+function playCuteMeow() {
+  try {
+    if (_meowAudio) {
+      _meowAudio.pause();
+      _meowAudio.currentTime = 0;
+    }
+    _meowAudio = new Audio(CUTE_MEOW_SRC);
+    _meowAudio.playbackRate = 0.85;
+    _meowAudio.volume = 0.9;
+    _meowAudio.play().catch(() => {});
+  } catch (e) {}
+}
+
+function greetCuteCat(el) {
+  playCuteMeow();
+  if (el) {
+    el.style.transform = 'scale(0.985)';
+    setTimeout(() => { el.style.transform = ''; }, 150);
+  }
+  const msgs = [
+    'Meow~ Ninis, Gembul, & Ponyo setia menyertai perjalanan majikan kami menuju hari-H!',
+    'Mrrrow~ Ninis, Gembul, & Ponyo ikut mengawal langkah bahagia Novy & Denny!',
+    'Meow~ Semangat majikan kami! Ninis, Gembul, & Ponyo selalu menemani.'
+  ];
+  showToast(msgs[Math.floor(Math.random() * msgs.length)]);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  applyUrlAccessParams();
+  renderAll(true);
+  initSupabaseSync();
+});
+</script>
+</body>
+</html>

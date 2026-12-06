@@ -479,6 +479,10 @@ let budgetChartInstance = null;
 let supabaseClient = null;
 let supabaseChannel = null;
 let supabaseConnected = false;
+let supabaseDbReady = false;
+let supabaseLastError = '';
+let lastRemoteUpdatedAt = '';
+let syncPollTimer = null;
 
 // BroadcastChannel for instant multi-tab sync between Denny & Novy windows
 let bc = null;
@@ -543,51 +547,128 @@ function getSupabaseConfig() {
   } catch (e) { return { url: '', key: '', roomId: 'novy-denny-2027' }; }
 }
 
+async function pullLatestFromSupabase(silent = true) {
+  if (!supabaseClient) return;
+  const cfg = getSupabaseConfig();
+  const roomId = cfg.roomId || 'novy-denny-2027';
+  try {
+    const { data, error } = await supabaseClient
+      .from('wedding_state')
+      .select('payload, updated_at')
+      .eq('id', roomId)
+      .maybeSingle();
+
+    if (error) {
+      supabaseLastError = error.message || 'Gagal membaca tabel wedding_state';
+      supabaseDbReady = false;
+      updateSyncStatusUI();
+      if (!silent) showToast('Error Supabase: ' + supabaseLastError);
+      return;
+    }
+
+    supabaseDbReady = true;
+    supabaseLastError = '';
+    if (data && data.payload) {
+      if (data.updated_at && data.updated_at !== lastRemoteUpdatedAt) {
+        lastRemoteUpdatedAt = data.updated_at;
+        const keepUser = state.activeUser;
+        const keepPage = state.currentPage;
+        if (JSON.stringify(data.payload) !== JSON.stringify(state)) {
+          state = { ...DEFAULT_STATE, ...data.payload, activeUser: keepUser, currentPage: keepPage };
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+          if (!silent) showToast('Data berhasil disinkronkan dari pasangan');
+        }
+      }
+    } else if (!data) {
+      await pushToSupabase(true);
+    }
+    updateSyncStatusUI();
+  } catch (e) {
+    supabaseLastError = e.message || 'Koneksi gagal';
+    updateSyncStatusUI();
+  }
+}
+
 async function initSupabaseSync() {
   const cfg = getSupabaseConfig();
-  if (!cfg.url || !cfg.key || !window.supabase) { supabaseConnected = false; updateSyncStatusUI(); return; }
+  if (syncPollTimer) { clearInterval(syncPollTimer); syncPollTimer = null; }
+  if (!cfg.url || !cfg.key || !window.supabase) {
+    supabaseConnected = false;
+    supabaseDbReady = false;
+    updateSyncStatusUI();
+    return;
+  }
   try {
     if (supabaseChannel && supabaseClient) await supabaseClient.removeChannel(supabaseChannel);
     supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
     const roomId = cfg.roomId || 'novy-denny-2027';
 
-    const { data, error } = await supabaseClient.from('wedding_state').select('payload').eq('id', roomId).maybeSingle();
-    if (!error && data && data.payload) {
-      const keepUser = state.activeUser;
-      state = { ...DEFAULT_STATE, ...data.payload, activeUser: keepUser };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      renderAll();
-    } else if (!error && !data) {
-      await supabaseClient.from('wedding_state').upsert({ id: roomId, payload: state, updated_at: new Date().toISOString() });
-    }
+    await pullLatestFromSupabase(true);
 
     supabaseChannel = supabaseClient
       .channel('wedding-room-' + roomId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wedding_state', filter: `id=eq.${roomId}` }, (payload) => {
         if (payload.new && payload.new.payload) {
+          lastRemoteUpdatedAt = payload.new.updated_at || new Date().toISOString();
           const keepUser = state.activeUser;
-          state = { ...DEFAULT_STATE, ...payload.new.payload, activeUser: keepUser };
-          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-          renderAll();
-          showToast('Sinkronisasi realtime dari pasangan');
+          const keepPage = state.currentPage;
+          if (JSON.stringify(payload.new.payload) !== JSON.stringify(state)) {
+            state = { ...DEFAULT_STATE, ...payload.new.payload, activeUser: keepUser, currentPage: keepPage };
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            renderAll();
+            showToast('Sinkronisasi realtime dari pasangan');
+          }
         }
       })
-      .subscribe((status) => { supabaseConnected = (status === 'SUBSCRIBED'); updateSyncStatusUI(); });
-  } catch (err) { supabaseConnected = false; updateSyncStatusUI(); }
+      .subscribe((status) => {
+        supabaseConnected = (status === 'SUBSCRIBED');
+        updateSyncStatusUI();
+      });
+
+    // Reliable 4-second background sync fallback for mobile browsers
+    syncPollTimer = setInterval(() => {
+      pullLatestFromSupabase(true);
+    }, 4000);
+  } catch (err) {
+    supabaseConnected = false;
+    supabaseDbReady = false;
+    supabaseLastError = err.message || 'Gagal menghubungkan';
+    updateSyncStatusUI();
+  }
 }
 
-async function pushToSupabase() {
-  if (!supabaseClient || !supabaseConnected) return;
+async function pushToSupabase(forceNotify = false) {
+  if (!supabaseClient) return;
   const cfg = getSupabaseConfig();
-  try { await supabaseClient.from('wedding_state').upsert({ id: cfg.roomId || 'novy-denny-2027', payload: state, updated_at: new Date().toISOString() }); } catch (e) {}
+  const ts = new Date().toISOString();
+  try {
+    const { error } = await supabaseClient.from('wedding_state').upsert({
+      id: cfg.roomId || 'novy-denny-2027',
+      payload: state,
+      updated_at: ts,
+    });
+    if (error) {
+      supabaseLastError = error.message || 'Gagal menyimpan ke Supabase';
+      supabaseDbReady = false;
+      updateSyncStatusUI();
+      if (forceNotify) showToast('Error simpan: ' + supabaseLastError);
+    } else {
+      lastRemoteUpdatedAt = ts;
+      supabaseDbReady = true;
+      supabaseLastError = '';
+      updateSyncStatusUI();
+      if (forceNotify) showToast('Data berhasil dikirim ke Cloud');
+    }
+  } catch (e) {}
 }
 
 function updateSyncStatusUI() {
   const txt = document.getElementById('realtime-status-text');
   const dot = document.getElementById('sync-dot');
   const mDot = document.getElementById('mobile-sync-dot');
-  if (supabaseConnected) {
-    if (txt) { txt.textContent = 'Supabase Realtime'; txt.className = 'text-emerald-400 truncate'; }
+  if (supabaseConnected || supabaseDbReady) {
+    if (txt) { txt.textContent = supabaseConnected ? 'Supabase Realtime' : 'Cloud Sync Aktif'; txt.className = 'text-emerald-400 truncate'; }
     if (dot) dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0';
     if (mDot) mDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
   } else {
@@ -1580,7 +1661,29 @@ function renderDokumenPage() { return `<div class="space-y-5"><div class="flex j
 /* ==================== MODALS & SUPABASE ==================== */
 function openSupabaseModal() {
   const cfg = getSupabaseConfig();
-  openModal('Sinkronisasi Realtime Supabase', `<form onsubmit="saveSupabaseConfig(event)" class="space-y-3"><p class="text-xs text-zeta-muted">Hubungkan ke project Supabase agar akses Denny dan akses Novy selalu tersinkronisasi realtime di semua perangkat.</p><div><label class="text-xs text-zeta-muted">Project URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" placeholder="https://xxxxx.supabase.co" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div><div><label class="text-xs text-zeta-muted">Anon Key</label><input id="sb-key" value="${escapeHtml(cfg.key)}" placeholder="eyJhbGciOi..." class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div><div><label class="text-xs text-zeta-muted">Room ID Pasangan</label><input id="sb-room" value="${escapeHtml(cfg.roomId || 'novy-denny-2027')}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div><div class="pt-2 flex justify-between"><button type="button" onclick="disconnectSupabase()" class="px-3 py-2 rounded-xl bg-white/5 text-xs text-zeta-muted">Mode Lokal</button><button type="submit" class="px-4 py-2 rounded-xl bg-zeta-plum text-white text-xs font-medium">Hubungkan</button></div></form>`);
+  const statusBadge = supabaseDbReady
+    ? `<div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-300">Status: Terhubung ke Cloud (${supabaseConnected ? 'Realtime WebSocket + Auto Sync' : 'Auto Sync 4 detik aktif'})</div>`
+    : (supabaseLastError
+      ? `<div class="p-2.5 rounded-xl bg-red-500/15 border border-red-400/30 text-xs text-red-300">Error: ${escapeHtml(supabaseLastError)} (Pastikan SQL tabel wedding_state sudah dijalankan)</div>`
+      : `<div class="p-2.5 rounded-xl bg-white/5 border border-zeta-border text-xs text-zeta-muted">Status: Belum terhubung ke Supabase</div>`);
+
+  openModal('Sinkronisasi Realtime Supabase', `
+    <div class="space-y-3">
+      ${statusBadge}
+      <form onsubmit="saveSupabaseConfig(event)" class="space-y-3">
+        <div><label class="text-xs text-zeta-muted">Project URL</label><input id="sb-url" value="${escapeHtml(cfg.url)}" placeholder="https://xxxxx.supabase.co" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div>
+        <div><label class="text-xs text-zeta-muted">Anon Key</label><input id="sb-key" value="${escapeHtml(cfg.key)}" placeholder="eyJhbGciOi..." class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div>
+        <div><label class="text-xs text-zeta-muted">Room ID Pasangan</label><input id="sb-room" value="${escapeHtml(cfg.roomId || 'novy-denny-2027')}" class="mt-1 w-full rounded-xl bg-[#191513] border border-zeta-border px-3 py-2 text-xs" /></div>
+        <div class="pt-1 flex flex-wrap justify-between gap-2">
+          <button type="button" onclick="disconnectSupabase()" class="px-3 py-2 rounded-xl bg-white/5 text-xs text-zeta-muted">Mode Lokal</button>
+          <div class="flex gap-2">
+            ${supabaseClient ? `<button type="button" onclick="pushToSupabase(true)" class="px-3 py-2 rounded-xl bg-white/10 text-xs">Kirim Data</button>` : ''}
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#e59ac7] text-[#1c1218] text-xs font-semibold">Hubungkan &amp; Sync</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  `);
 }
 function saveSupabaseConfig(e) { e.preventDefault(); try { localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify({ url: document.getElementById('sb-url').value.trim(), key: document.getElementById('sb-key').value.trim(), roomId: document.getElementById('sb-room').value.trim() || 'novy-denny-2027' })); } catch (err) {} closeModal(); initSupabaseSync(); showToast('Menghubungkan ke Supabase...'); }
 function disconnectSupabase() { try { localStorage.removeItem(SUPABASE_CFG_KEY); } catch (err) {} supabaseConnected = false; closeModal(); updateSyncStatusUI(); showToast('Beralih ke mode lokal'); }

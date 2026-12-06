@@ -500,14 +500,29 @@ function applyUrlAccessParams() {
     const params = new URLSearchParams(window.location.search);
     const akses = (params.get('akses') || '').toLowerCase();
     const room = params.get('room');
+    const sbEncoded = params.get('sb');
     if (akses === 'novy') {
       state.activeUser = { name: 'Novy M.', initial: 'N', role: 'Akses Mempelai Wanita' };
     } else if (akses === 'denny') {
       state.activeUser = { name: 'Denny Sukma', initial: 'D', role: 'Akses Mempelai Pria' };
     }
+    const cfg = getSupabaseConfig();
+    let changed = false;
+    if (sbEncoded) {
+      try {
+        const decoded = JSON.parse(atob(decodeURIComponent(sbEncoded)));
+        if (decoded.url && decoded.key) {
+          cfg.url = decoded.url;
+          cfg.key = decoded.key;
+          changed = true;
+        }
+      } catch (err) {}
+    }
     if (room) {
-      const cfg = getSupabaseConfig();
       cfg.roomId = room;
+      changed = true;
+    }
+    if (changed) {
       localStorage.setItem(SUPABASE_CFG_KEY, JSON.stringify(cfg));
     }
   } catch (e) {}
@@ -1126,17 +1141,41 @@ function generateCreativeRundown() {
 function deleteHariH(id) { state.hariH = state.hariH.filter(x => x.id !== id); saveState('Menghapus sesi rundown'); renderAll(); }
 
 /* ==================== 4. DUAL ACCESS MODAL (DENNY & NOVY TERINTEGRASI) ==================== */
+
+function copyAccessLink(who) {
+  const baseUrl = window.location.href.split('?')[0];
+  const cfg = getSupabaseConfig();
+  const room = encodeURIComponent(cfg.roomId || 'novy-denny-2027');
+  const sbParam = (cfg.url && cfg.key) ? '&sb=' + encodeURIComponent(btoa(JSON.stringify({ url: cfg.url, key: cfg.key }))) : '';
+  const url = `${baseUrl}?akses=${who}&room=${room}${sbParam}`;
+  copyText(url, who === 'novy' ? 'Link akses Novy disalin' : 'Link akses Denny disalin');
+}
+
 function openDualAccessModal() {
   const baseUrl = window.location.href.split('?')[0];
-  const room = encodeURIComponent(getSupabaseConfig().roomId || 'novy-denny-2027');
-  const linkDenny = `${baseUrl}?akses=denny&room=${room}`;
-  const linkNovy = `${baseUrl}?akses=novy&room=${room}`;
+  const cfg = getSupabaseConfig();
+  const room = encodeURIComponent(cfg.roomId || 'novy-denny-2027');
+  let sbParam = '';
+  if (cfg.url && cfg.key) {
+    sbParam = '&sb=' + encodeURIComponent(btoa(JSON.stringify({ url: cfg.url, key: cfg.key })));
+  }
+  const linkDenny = `${baseUrl}?akses=denny&room=${room}${sbParam}`;
+  const linkNovy = `${baseUrl}?akses=novy&room=${room}${sbParam}`;
+  const isCloudReady = Boolean(cfg.url && cfg.key);
 
   openModal('2 Akses Terintegrasi (Denny & Novy)', `
     <div class="space-y-4">
-      <p class="text-xs text-zeta-muted leading-relaxed">
-        Denny dan Novy masing-masing memiliki akses sendiri yang langsung mencatat nama pengubah secara realtime dan saling terintegrasi.
-      </p>
+      ${!isCloudReady ? `
+        <div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs text-amber-200 space-y-2">
+          <div class="font-semibold">Supabase belum dihubungkan</div>
+          <p class="leading-relaxed text-amber-100/80">Tanpa Supabase, data hanya tersimpan di HP/laptop ini saja. Hubungkan Supabase dulu agar link Novy otomatis terintegrasi di HP Novy.</p>
+          <button onclick="closeModal();openSupabaseModal()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-[#1c1218] font-semibold text-[11px]">Hubungkan Supabase Sekarang</button>
+        </div>
+      ` : `
+        <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200">
+          Koneksi Supabase sudah ikut tertanam di dalam link! Saat Novy membuka link di bawah, HP Novy otomatis tersambung &amp; sinkron realtime tanpa perlu isi ulang kunci.
+        </div>
+      `}
       <div class="p-3.5 rounded-xl bg-[#191513] border border-zeta-border space-y-2">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
@@ -1344,27 +1383,73 @@ function renderDashboardPage() {
         </div>
       </div>
 
-      <!-- Akun Pasangan -->
-      <div class="rounded-2xl p-5 bg-gradient-to-br from-[#3c2135] to-[#241621] border border-zeta-pink/20 flex flex-col justify-between gap-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-pink-200/70">AKUN PASANGAN</div>
-            <h3 class="text-base sm:text-lg font-semibold text-white mt-2">Atur pernikahan ini berdua</h3>
-            <p class="text-xs text-pink-100/75 mt-1 max-w-md leading-relaxed">
-              Pasangan kamu belum punya akses. Buatkan akunnya, lalu kalian bisa mengatur persiapan dari HP masing-masing.
-            </p>
+      <!-- Akun Pasangan (Dynamic Realtime Integration Status) -->
+      ${(() => {
+        const cfg = getSupabaseConfig();
+        const cloudReady = Boolean(cfg.url && cfg.key);
+        const baseUrl = window.location.href.split('?')[0];
+        const room = encodeURIComponent(cfg.roomId || 'novy-denny-2027');
+        const sbParam = cloudReady ? '&sb=' + encodeURIComponent(btoa(JSON.stringify({ url: cfg.url, key: cfg.key }))) : '';
+        const linkNovy = `${baseUrl}?akses=novy&room=${room}${sbParam}`;
+        const linkDenny = `${baseUrl}?akses=denny&room=${room}${sbParam}`;
+
+        if (!cloudReady) {
+          return `
+            <div class="rounded-2xl p-5 bg-gradient-to-br from-[#3c2135] to-[#241621] border border-zeta-pink/20 flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-[10px] font-semibold uppercase tracking-wider text-pink-200/70">AKUN PASANGAN</div>
+                  <h3 class="text-base sm:text-lg font-semibold text-white mt-2">Atur pernikahan ini berdua</h3>
+                  <p class="text-xs text-pink-100/75 mt-1 max-w-md leading-relaxed">
+                    Hubungkan Supabase terlebih dahulu agar akses Denny dan Novy bisa saling terintegrasi realtime di HP masing-masing.
+                  </p>
+                </div>
+                <div class="flex items-center -space-x-1.5 shrink-0">
+                  <span class="w-7 h-7 rounded-full bg-[#e59ac7] text-[#1c1218] text-xs font-bold flex items-center justify-center">D</span>
+                  <button onclick="openSupabaseModal()" class="w-7 h-7 rounded-full border border-dashed border-pink-300/50 text-pink-200 flex items-center justify-center text-xs hover:bg-white/10">+</button>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="openSupabaseModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold transition-colors">
+                  <i data-lucide="cloud" class="w-3.5 h-3.5"></i><span>Hubungkan Supabase</span>
+                </button>
+                <button onclick="openDualAccessModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition-colors">
+                  <span>Lihat 2 Link Akses</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="rounded-2xl p-5 bg-gradient-to-br from-[#1b2e26] via-[#1f2622] to-[#241c24] border border-emerald-400/25 flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span>AKUN PASANGAN · TERINTEGRASI REALTIME</span>
+                </div>
+                <h3 class="text-base sm:text-lg font-semibold text-white mt-2">Novy &amp; Denny sudah terhubung</h3>
+                <p class="text-xs text-emerald-100/75 mt-1 max-w-md leading-relaxed">
+                  Setiap perubahan di perangkat Denny maupun HP Novy langsung tersinkronisasi otomatis (Room: ${escapeHtml(cfg.roomId || 'novy-denny-2027')}).
+                </p>
+              </div>
+              <div class="flex items-center -space-x-1.5 shrink-0">
+                <span class="w-7 h-7 rounded-full bg-[#e59ac7] text-[#1c1218] text-xs font-bold flex items-center justify-center ring-2 ring-[#1b2e26]">D</span>
+                <span class="w-7 h-7 rounded-full bg-emerald-400 text-[#122019] text-xs font-bold flex items-center justify-center ring-2 ring-[#1b2e26]">N</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="copyAccessLink('novy')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#112018] text-xs font-semibold transition-colors">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Salin Link Novy</span>
+              </button>
+              <button onclick="copyAccessLink('denny')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-medium transition-colors">
+                <span>Salin Link Denny</span>
+              </button>
+            </div>
           </div>
-          <div class="flex items-center -space-x-1.5 shrink-0">
-            <span class="w-7 h-7 rounded-full bg-[#e59ac7] text-[#1c1218] text-xs font-bold flex items-center justify-center">D</span>
-            <button onclick="openDualAccessModal()" class="w-7 h-7 rounded-full border border-dashed border-pink-300/50 text-pink-200 flex items-center justify-center text-xs hover:bg-white/10">+</button>
-          </div>
-        </div>
-        <div>
-          <button onclick="openDualAccessModal()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#e59ac7] hover:bg-[#edb0d4] text-[#1c1218] text-xs font-semibold transition-colors">
-            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i><span>Buatkan akun</span>
-          </button>
-        </div>
-      </div>
+        `;
+      })()}
 
       <!-- Sejauh Ini -->
       <div class="zeta-card rounded-2xl p-4 space-y-2.5">
